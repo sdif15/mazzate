@@ -2,13 +2,16 @@
 // su ogni dispositivo (solo + - * / e radice quadrata), così la sfida online resta allineata.
 import { MOSSE, elenco } from './mosse.js';
 
-export const I = { AV: 1, IN: 2, GIU: 4, SU: 8, P1: 16, P2: 32, C1: 64, C2: 128, PR: 256, ST: 512, FU: 1024 };
+export const I = { AV: 1, IN: 2, GIU: 4, SU: 8, P1: 16, P2: 32, C1: 64, C2: 128, PR: 256, ST: 512, FU: 1024, NP: 8192 }; // NP: parata normale, mai perfetta (la usa solo il computer)
 const BOTT = 16 | 32 | 64 | 128 | 256 | 512 | 1024;
-export const VITA = 170, MURO = 5.6, FPS = 60, FURIA = .30;
+export const VITA = 170, MURO = 5.6, FPS = 60, CARICA = 1000, RABBIA = .30, PERFETTA = 7;
+/* Carica della Furia: cresce colpendo, incassando e parando. Chi è messo male la riempie più in fretta, così può ribaltare lo scontro. */
+const carica = (p, n) => { p.ca = min(CARICA, p.ca + floor(p.hp <= VITA * RABBIA ? n * 1.5 : n)); };
+export const pronta = p => p.ca >= CARICA && p.hp > 0;
 const G = .0043, SCALA = [1, .75, .62, .52, .44, .38, .32, .28];
 const { sqrt, min, max, abs, floor } = Math;
 
-const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, fu: 0, cj: 0, cn: 0, cd: 0, scr: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, tec: 0, win: 0, fer: 0 });
+const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, tec: 0, win: 0, fer: 0 });
 
 /** Nuovo incontro. o: { p:[{id,abito,aiuto}], vinti: round da vincere, tempo: secondi, allena } */
 export function crea(o) {
@@ -17,7 +20,7 @@ export function crea(o) {
 }
 export function copia(S) { return { ...S, p: [{ ...S.p[0] }, { ...S.p[1] }], ev: S.ev.slice() }; }
 /** Impronta dello stato: serve ad accorgersi se due dispositivi si sono disallineati. */
-export function impronta(S) { let h = S.f | 0; for (const p of S.p) for (const v of [p.x, p.z, p.y, p.hp, p.t, p.stun]) h = (h * 31 + floor(v * 4096)) | 0; return h; }
+export function impronta(S) { let h = S.f | 0; for (const p of S.p) for (const v of [p.x, p.z, p.y, p.hp, p.t, p.stun, p.ca]) h = (h * 31 + floor(v * 4096)) | 0; return h; }
 
 const libero = p => p.st === 'f' || p.st === 'a' || p.st === 'i' || p.st === 'g';
 const inAria = p => p.st === 'v';
@@ -42,9 +45,9 @@ function avvia(p, id, S) { p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''
 /* prova a usare il comando in memoria; true se parte qualcosa */
 function agisci(p, S) {
   if (p.ba > 9 || !p.b) return false; const b = p.b, d = p.bd; let id = '';
-  if ((b & I.FU) && !p.fu && p.hp <= VITA * FURIA) { id = 'furia_' + p.id; p.fu = 1; }
-  else if (b & I.PR || (b & (I.P1 | I.C1)) === (I.P1 | I.C1)) id = d & I.AV || d & I.IN ? 'presa2' : 'presa1';
-  else if (b & I.ST || b & I.FU || (b & (I.P1 | I.P2)) === (I.P1 | I.P2)) id = trova(p, 'S', d);
+  if (b & I.FU) { if (!pronta(p)) return false; id = 'furia_' + p.id; p.ca = 0; avvia(p, id, S); S.hs = 20; S.ev.push(['accende', S.p.indexOf(p)]); return true; }
+  else if (b & I.PR || (b & (I.P1 | I.C1)) === (I.P1 | I.C1) || (b & (I.P2 | I.C2)) === (I.P2 | I.C2)) id = d & I.AV || d & I.IN ? 'presa2' : 'presa1';
+  else if (b & I.ST || (b & (I.P1 | I.P2)) === (I.P1 | I.P2)) id = trova(p, 'S', d);
   else if (b & I.P1) id = trova(p, '1', d); else if (b & I.P2) id = trova(p, '2', d); else if (b & I.C1) id = trova(p, '3', d); else if (b & I.C2) id = trova(p, '4', d);
   if (!id) return false; avvia(p, id, S); return true;
 }
@@ -52,8 +55,11 @@ function agisci(p, S) {
 function comandi(p, inp) {
   p.pre = p.inp; p.inp = inp; const giu = (inp & BOTT) & ~(p.pre & BOTT); p.ba++;
   if (giu) { if (p.ba <= 3) p.b |= giu; else p.b = giu; p.bd = inp & 15; p.ba = 0; } else if (p.ba <= 3) p.bd |= inp & 15;
+  // quando è stato premuto "indietro" (o "giù"): serve alla parata perfetta. Chi tamburella il tasto non la ottiene
+  if ((inp & I.IN) && !(p.pre & I.IN)) { p.gk = p.gi > 16 ? 1 : 0; p.gi = 0; } else if (p.gi < 99) p.gi++; if ((inp & I.GIU) && !(p.pre & I.GIU)) { if (p.gg <= 16) p.gk = 0; else if (!(inp & I.IN)) p.gk = 1; p.gg = 0; } else if (p.gg < 99) p.gg++;
+  if (inp & I.NP) p.gk = 0;
   if (p.tF < 99) p.tF++; if (p.tB < 99) p.tB++;
-  p.uR = 0; p.dR = 0; if (inp & I.SU) p.uT++; else { if (p.uT > 0 && p.uT <= 9) p.uR = 1; p.uT = 0; } if (inp & I.GIU) p.dT++; else { if (p.dT > 0 && p.dT <= 7 && !(p.pre & 3)) p.dR = 1; p.dT = 0; }
+  p.uR = 0; p.dR = 0; if (inp & I.SU) p.uT++; else { if (p.uT > 0 && p.uT <= 10) p.uR = 1; p.uT = 0; } if (inp & I.GIU) p.dT++; else { if (p.dT > 0 && p.dT <= 7 && !(p.pre & 3)) p.dR = 1; p.dT = 0; }
 }
 const muovi = (p, d, lat = 0) => { p.x += p.fx * d - p.fz * lat; p.z += p.fz * d + p.fx * lat; };
 /* x avanti; "lato" positivo = verso il fondo della scena per chi sta a sinistra */
@@ -65,14 +71,15 @@ function passo(p, q, S) {
       if (agisci(p, S)) return; const ta = premuto(p, I.AV), tb = premuto(p, I.IN);
       if (p.uR) { p.lato = segno; va(p, 'sl'); S.ev.push(['passo', me]); return; } if (p.dR) { p.lato = -segno; va(p, 'sl'); S.ev.push(['passo', me]); return; }
       if (ta) { if (p.tF < 16) { va(p, 'sa'); p.tF = 99; S.ev.push(['scatto', me]); return; } p.tF = 0; } if (tb) { if (p.tB < 16) { va(p, 'si'); p.tB = 99; S.ev.push(['scatto', me]); return; } p.tB = 0; }
-      if (p.uT >= 10) { va(p, 'sal'); p.lato = i & I.AV ? 1 : i & I.IN ? -1 : 0; S.ev.push(['salto', me]); return; }
+      if (p.uT >= 12) { va(p, 'sal'); p.lato = i & I.AV ? 1 : i & I.IN ? -1 : 0; S.ev.push(['salto', me]); return; }
       let n = 'f'; if (i & I.GIU) n = 'g'; else if (i & I.AV && !(i & I.SU)) n = 'a'; else if (i & I.IN && !(i & I.SU)) n = 'i';
       if (p.st === 'g' && n !== 'g') p.ws = 0; if (n !== p.st) { p.st = n; p.t = 0; }
-      if (n === 'a') muovi(p, .027); if (n === 'i') muovi(p, -.021); break; }
+      if (n === 'a') muovi(p, .029 * min(1, (p.t + 2) / 6)); if (n === 'i') muovi(p, -.023 * min(1, (p.t + 2) / 6)); break; }
     case 'sa': muovi(p, p.t < 13 ? .070 : .02); if (p.t > 5 && agisci(p, S)) return; if (p.t >= 17) { if (i & I.AV) { va(p, 'co'); } else va(p, 'f'); } else if (p.t > 6 && (i & I.IN)) va(p, 'i'); break;
     case 'co': muovi(p, .075); if (agisci(p, S)) return; if (!(i & I.AV) || p.t > 90) va(p, 'f'); break;
     case 'si': muovi(p, p.t < 12 ? -.078 : -.012); if (p.t > 9 && agisci(p, S)) return; if (p.t >= 20) va(p, 'f'); break;
-    case 'sl': muovi(p, .006, p.lato * (p.t < 11 ? .055 : .015)); if (p.t > 7 && agisci(p, S)) return; if (p.t >= 16) va(p, 'f'); break;
+    case 'sl': muovi(p, .006, p.lato * (p.t < 11 ? .055 : .015)); if (p.t > 7 && agisci(p, S)) return; if (p.t > 8 && i & (p.lato === segno ? I.SU : I.GIU)) { const l = p.lato; va(p, 'sw'); p.lato = l; p.uT = p.dT = 0; return; } if (p.t >= 16) va(p, 'f'); break;
+    case 'sw': muovi(p, .003, p.lato * .036); p.uT = p.dT = 0; if (agisci(p, S)) return; if (!(i & (p.lato === segno ? I.SU : I.GIU)) || i & I.IN) va(p, i & I.IN ? 'i' : 'f'); break; // tenendo premuto dopo lo scarto si gira attorno all'altro
     case 'sal': { p.y = p.t < 5 ? 0 : max(0, .098 * (p.t - 5) - G * .82 * (p.t - 5) * (p.t - 5) / 1); if (p.t > 4 && p.t < 28) muovi(p, p.lato * .045); if (p.t > 4 && p.t < 18 && p.ba < 4 && p.b & (I.C1 | I.C2 | I.P1 | I.P2)) { const id = trova(p, p.b & (I.C1 | I.C2) ? '4' : '2', I.SU | I.AV); if (id) { p.y = 0; avvia(p, id, S); return; } } if (p.t >= 34) { p.y = 0; va(p, 'f'); } break; }
     case 'm': {
       const m = MOSSE[p.mv]; if (!m) { va(p, 'f'); break; } const d = dist(p, q);
@@ -98,7 +105,7 @@ const dist = (p, q) => { const a = q.x - p.x, b = q.z - p.z; return sqrt(a * a +
 const fineCombo = p => { p.cj = 0; p.cn = 0; p.cd = 0; p.scr = 0; p.wal = 0; p.gh = 0; };
 
 function guarda(p, q) {
-  const segue = libero(p) || p.st === 'sl' || p.st === 'sa' || p.st === 'si' || p.st === 'co' || p.st === 'pa' || p.st === 'pb' || p.st === 'in' || p.st === 'ri' || p.st === 'te' && p.t > 14 || p.st === 'vi' || p.st === 'li';
+  const segue = libero(p) || p.st === 'sl' || p.st === 'sw' || p.st === 'sa' || p.st === 'si' || p.st === 'co' || p.st === 'pa' || p.st === 'pb' || p.st === 'in' || p.st === 'ri' || p.st === 'te' && p.t > 14 || p.st === 'vi' || p.st === 'li';
   let k = segue ? 1 : 0; if (p.st === 'm') { const m = MOSSE[p.mv]; if (m) k = m.om ? (p.t <= m.s ? 1 : 0) : p.t <= m.s * .45 ? 1 : 0; } if (!k) return;
   const a = q.x - p.x, b = q.z - p.z, n = sqrt(a * a + b * b); if (n > .05) { p.fx = a / n; p.fz = b / n; }
 }
@@ -126,21 +133,23 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
   const dm = d.st === 'm' ? MOSSE[d.mv] : null;
   if (d.st === 'te') { if (!m.te || d.gh || d.t < 2) return; a.hit = 1; d.gh = 1; danno(d, a, max(3, floor(m.d * .5)), S); d.t = min(d.t, 6); S.ev.push(['colpo', id, 'leggero', m.d * .5, 0, ia, .15]); S.hs = 4; return; }
   if (m.lv === 'p') { // presa
-    if (!(libero(d) && d.st !== 'g' || d.st === 'm' && !dm.sa && d.t < dm.s || d.st === 'sl') || d.y > 0) return; a.hit = 1; const D = m.D;
+    if (!(libero(d) && d.st !== 'g' || d.st === 'm' && !dm.sa && d.t < dm.s || d.st === 'sl' || d.st === 'sw') || d.y > 0) return; a.hit = 1; const D = m.D;
     a.st = 'pr'; a.t = 0; d.st = 'sp'; d.t = 0; d.mv = a.mv; d.b = 0; d.ba = 99; d.hit = 0; d.fx = -a.fx; d.fz = -a.fz; a.seg = ''; S.ev.push(['afferra', ia]); return; }
   if (d.st === 'v') { if (d.y > 1.45 || m.lv === 'b' && d.y > .5 && !m.te) return; }
   else {
     if (d.st === 'g' && m.lv === 'a') return; if (dm && dm.gi && m.lv === 'a' && d.t > 4) return; if (dm && dm.sa && m.lv === 'b' && d.t > dm.s * .4 && d.t < dm.s + dm.a + 6) return; if (d.st === 'sal' && d.t > 6 && d.t < 30 && m.lv === 'b') return; if (d.st === 'sal' && m.lv === 'a' && d.y > .4) return; if (d.st === 'ri' && d.hk !== 'N' && d.t < 20) return;
     if (dm && dm.cm && d.t >= dm.cm[0] && d.t <= dm.cm[1] && m.lv !== 'b' && !m.furia) { a.hit = 2; S.ev.push(['contro', id, ia]); S.hs = 14; a.st = 'cr'; a.t = 0; a.mv = ''; a.hk = 'M'; danno(a, d, dm.d, S); a.cn = 1; a.cd = dm.d; d.t = dm.cm[1] + 1; spingi(a, d, .15); return; }
     const g = m.lv === 'x' ? '' : puoParare(d, m.lv);
-    if (g) { a.hit = 2; const resto = m.s + m.a + m.r - t; d.st = g; d.t = 0; d.mv = ''; d.stun = max(9, resto + m.bl); spingi(d, a, m.pb ?? .28); S.hs = m.furia ? 10 : m.d > 18 ? 6 : 4; if (m.furia || m.chip) { const c = max(1, floor(m.d * .12)); if (d.hp > c) d.hp -= c; } S.ev.push(['parata', id, g, m.d, ia]); return; }
+    // parata perfetta: la guardia si è alzata all'ultimo istante. Chi attacca resta scoperto e chi para si carica
+    if (g && d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= PERFETTA && !m.px) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; d.st = g; d.t = 0; d.mv = ''; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 18 : 13; S.ev.push(['perfetta', id, ia]); return; }
+    if (g) { a.hit = 2; carica(d, m.furia ? 120 : 26 + m.d); carica(a, 10); const resto = m.s + m.a + m.r - t; d.st = g; d.t = 0; d.mv = ''; d.stun = max(9, resto + m.bl); spingi(d, a, m.pb ?? .28); S.hs = m.furia ? 10 : m.d > 18 ? 6 : 4; if (m.furia || m.chip) { const c = max(1, floor(m.d * .12)); if (d.hp > c) d.hp -= c; } S.ev.push(['parata', id, g, m.d, ia]); return; }
     if (d.arm > 0 && dm && d.t < dm.s + dm.a && m.lv !== 'b') { a.hit = 1; d.arm--; danno(d, a, floor(m.d * .6), S); S.hs = 8; S.ev.push(['corazza', id, ia]); if (d.hp > 0) return; }
   }
   // a segno
   a.hit = 1; const contro = dm && d.t < dm.s + dm.a ? 1 : 0, prima = d.st, n = d.cn; let kind = contro && m.ch ? m.ch : m.hk || 'n';
   if (m.furia && d.st !== 'v' && d.st !== 'mu') { d.cn++; const F = m.furia; a.st = 'su'; a.t = 0; d.st = 'ss'; d.t = 0; d.mv = a.mv; d.hit = 0; d.dan = 0; d.fx = -a.fx; d.fz = -a.fz; d.y = 0; S.hs = 10; S.ev.push(['furia', ia]); return; }
-  let q = SCALA[min(SCALA.length - 1, d.st === 'v' || d.st === 'mu' || d.st === 'cr' ? max(1, n) : min(n, 2) * .5 | 0)]; let dd = m.d * q * (contro ? 1.2 : 1) * (a.hp <= VITA * FURIA ? 1.1 : 1); dd = max(1, floor(dd + .5));
-  d.cn++; danno(d, a, dd, S); d.b = 0; d.ba = 99; d.seg = ''; d.arm = 0; d.ch = contro;
+  let q = SCALA[min(SCALA.length - 1, d.st === 'v' || d.st === 'mu' || d.st === 'cr' ? max(1, n) : min(n, 2) * .5 | 0)]; let dd = m.d * q * (contro ? 1.2 : 1) * (a.hp <= VITA * RABBIA ? 1.1 : 1); dd = max(1, floor(dd + .5));
+  d.cn++; danno(d, a, dd, S); carica(a, dd * 5); carica(d, dd * 7); d.b = 0; d.ba = 99; d.seg = ''; d.arm = 0; d.ch = contro;
   const forte = m.d >= 18 || kind !== 'n', resto = m.s + m.a + m.r - t; S.hs = m.d >= 24 ? 12 : forte ? 9 : m.d >= 12 ? 7 : 5; if (contro) S.hs += 3;
   S.ev.push(['colpo', id, kind === 'n' ? (m.d >= 12 ? 'medio' : 'leggero') : 'forte', dd, contro, ia, m.lv === 'a' ? 1.5 : m.lv === 'b' ? .4 : 1.1, a.mv]);
   if (prima === 'v') { d.cj++; d.st = 'v'; d.t = 0; d.mv = ''; if (m.av && !d.scr) { d.scr = 1; d.hk = 'S'; d.vy = .066; spingi(d, a, .25); d.kx = a.fx * .030; d.kz = a.fz * .030; } else if (kind === 'v' || kind === 'k') { d.hk = 'K'; d.vy = .040; d.kx = a.fx * .060; d.kz = a.fz * .060; } else { d.hk = 'J'; d.vy = max(.034, .058 - d.cj * .003); d.kx = a.fx * (.016 + (m.pj || 0)); d.kz = a.fz * (.016 + (m.pj || 0)); } return; }
@@ -164,12 +173,12 @@ function coppia(S) {
       const u = a.t / m.D; const r = .80; // posizione di chi subisce
       if (a.t === 1) { d.x = a.x + a.fx * r; d.z = a.z + a.fz * r; }
       if (m.gira && u > .18 && u <= .60) { const k = (u - .18) / .42, c = 1 - 2 * k, s = 2 * sqrt(max(0, k * (1 - k))); d.x = a.x + (a.fx * c - a.fz * s) * (r + .1 * k); d.z = a.z + (a.fz * c + a.fx * s) * (r + .1 * k); d.fx = -(a.fx * c - a.fz * s); d.fz = -(a.fz * c + a.fx * s); }
-      for (const [q, dn] of m.dn) if (a.t === floor(q * m.D)) { d.cn++; danno(d, a, dn, S); S.ev.push(['colpo', 1 - i, dn > 14 ? 'forte' : 'medio', dn, 0, i, dn > 14 ? .2 : 1.1, a.mv]); S.hs = 6; }
+      for (const [q, dn] of m.dn) if (a.t === floor(q * m.D)) { d.cn++; danno(d, a, dn, S); carica(a, dn * 4); carica(d, dn * 7); S.ev.push(['colpo', 1 - i, dn > 14 ? 'forte' : 'medio', dn, 0, i, dn > 14 ? .2 : 1.1, a.mv]); S.hs = 6; }
       if (a.t >= m.D) { va(a, 'f'); va(d, 'te'); d.t = 8; d.hk = ''; if (m.gira) { const e = a.fx; a.fx = -e; a.fz = -a.fz; } }
     }
     if (a.st === 'su') {
       const F = MOSSE[a.mv].furia, r = F.r || 1.1; if (a.t === 1) { d.x = a.x + a.fx * r; d.z = a.z + a.fz * r; const mx = MURO - 1.2; for (const p of [a, d]) { const ox = max(-mx, min(mx, p.x)) - p.x, oz = max(-mx, min(mx, p.z)) - p.z; a.x += ox; d.x += ox; a.z += oz; d.z += oz; } }
-      for (const [q, dn] of F.dn) if (a.t === q) { d.cn++; d.dan = dn; danno(d, a, dn, S); S.ev.push(['colpo', 1 - i, dn > 14 ? 'forte' : 'medio', dn, 0, i, 1.1, a.mv]); S.hs = dn > 14 ? 10 : 4; }
+      for (const [q, dn] of F.dn) if (a.t === q) { d.cn++; d.dan = dn; danno(d, a, dn, S); carica(d, dn * 4); S.ev.push(['colpo', 1 - i, dn > 14 ? 'forte' : 'medio', dn, 0, i, 1.1, a.mv]); S.hs = dn > 14 ? 10 : 4; }
       if (a.t >= F.D) { va(a, 'f'); d.st = 'te'; d.t = 4; d.mv = ''; d.hk = ''; d.x = a.x + a.fx * 1.7; d.z = a.z + a.fz * 1.7; S.ev.push(['finefuria', i]); }
     } }
 }
@@ -197,7 +206,7 @@ export function avanza(S, i0, i1) {
     if (!S.allena && p.st !== 'pr' && p.st !== 'su' && q.st !== 'pr' && q.st !== 'su') { S.tempo--; if (S.tempo % 60 === 0 && S.tempo <= 600 && S.tempo > 0) S.ev.push(['tic', S.tempo / 60]); }
     // attimo decisivo: tutti e due attaccano e uno solo dei colpi può chiudere il round
     if (!S.clash && !S.allena && p.st === 'm' && q.st === 'm') { const a = MOSSE[p.mv], b = MOSSE[q.mv]; if (a && b && p.t < a.s && q.t < b.s && dist(p, q) < 1.7 && (q.hp <= a.d * 1.2 || p.hp <= b.d * 1.2)) { S.clash = 1; S.sl = 26; S.ev.push(['attimo']); } }
-    if (S.allena) { for (const a of S.p) { if (a.cn === 0 && libero(a)) { a.hp = VITA; } } S.p[0].fu = S.p[1].fu = 0; if (S.allena === 2) S.p[0].hp = VITA * .25; }
+    if (S.allena) { for (const a of S.p) { if (a.cn === 0 && libero(a)) { a.hp = VITA; } } if (S.allena === 2) S.p[0].ca = CARICA; }
     const ko = (p.hp <= 0 ? 2 : 0) | (q.hp <= 0 ? 1 : 0), occupati = p.st === 'pr' || p.st === 'su' || q.st === 'pr' || q.st === 'su';
     if ((ko && !occupati) || S.tempo <= 0 && !occupati) {
       let e = ko; if (!ko) { e = p.hp > q.hp ? 1 : q.hp > p.hp ? 2 : 3; } S.esito = e; if (e & 1) p.win++; if (e & 2) q.win++; S.fase = 'ko'; S.ft = 0; S.sl = ko ? 60 : 0; S.ev.push([ko ? 'ko' : 'tempo', e, (ko && (e === 1 ? p.hp : e === 2 ? q.hp : 0) >= VITA) ? 1 : 0]);
@@ -208,7 +217,7 @@ export function avanza(S, i0, i1) {
   } else if (S.fase === 'fr') {
     if (S.ft >= 170 || (S.ft > 60 && ((i0 | i1) & BOTT) && !(((p.pre | q.pre)) & BOTT))) {
       const fine = p.win >= S.vinti || q.win >= S.vinti; if (fine && p.win !== q.win) { S.fase = 'fine'; S.ft = 0; S.ev.push(['fine', p.win > q.win ? 1 : 2]); }
-      else { S.round++; const w = [p.win, q.win]; S.p.forEach((a, i) => { const n = nuovo(a.id, a.abito, i ? 1.15 : -1.15); n.aiuto = a.aiuto; n.win = w[i]; n.st = 'f'; n.inp = a.inp; Object.assign(a, n); }); S.tempo = S.tempo0; S.fase = 'via'; S.ft = 0; S.clash = 0; S.ev.push(['nuovo']); } }
+      else { S.round++; const w = [p.win, q.win]; S.p.forEach((a, i) => { const n = nuovo(a.id, a.abito, i ? 1.15 : -1.15); n.aiuto = a.aiuto; n.ca = a.ca; n.win = w[i]; n.st = 'f'; n.inp = a.inp; Object.assign(a, n); }); S.tempo = S.tempo0; S.fase = 'via'; S.ft = 0; S.clash = 0; S.ev.push(['nuovo']); } }
   }
   return S;
 }

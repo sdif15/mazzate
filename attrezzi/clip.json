@@ -1,0 +1,165 @@
+{
+ "jab": {
+  "osso": "manL",
+  "arriva": 0.93
+ },
+ "diretto": {
+  "osso": "manR",
+  "arriva": 0.98
+ },
+ "corpo": {
+  "osso": "manR",
+  "arriva": 1.02
+ },
+ "gancio": {
+  "osso": "manL",
+  "arriva": 0.86
+ },
+ "gancioD": {
+  "osso": "manR",
+  "arriva": 0.88
+ },
+ "montante": {
+  "osso": "manR",
+  "arriva": 0.8
+ },
+ "montanteS": {
+  "osso": "manL",
+  "specchia": true,
+  "arriva": 0.8
+ },
+ "frontale": {
+  "osso": "pieL",
+  "arriva": 1.0
+ },
+ "frontaleD": {
+  "osso": "pieR",
+  "arriva": 1.06
+ },
+ "alto": {
+  "osso": "pieR",
+  "arriva": 0.97,
+  "abbassa": [
+   "R",
+   1.36,
+   1.25
+  ]
+ },
+ "medio": {
+  "osso": "pieR",
+  "abbassa": [
+   "R",
+   0.86,
+   0.85
+  ],
+  "arriva": 1.0
+ },
+ "laterale": {
+  "osso": "pieL",
+  "arriva": 1.08
+ },
+ "dietro": {
+  "osso": "pieR",
+  "da": "lateraleD",
+  "arriva": 1.12
+ },
+ "salto": {
+  "osso": "pieR",
+  "tieni": 5,
+  "arriva": 0.95
+ },
+ "basso": {
+  "osso": "pieR",
+  "da": "medio",
+  "abbassa": [
+   "R",
+   0.36,
+   0.4
+  ],
+  "arriva": 1.0
+ },
+ "ginocchio": {
+  "osso": "stiR",
+  "ritorno": true,
+  "arriva": 0.8
+ },
+ "ginocchioVolo": {
+  "osso": "stiR",
+  "tieniGamba": "R",
+  "arriva": 0.82
+ },
+ "martello": {
+  "osso": "manR",
+  "arriva": 0.86
+ },
+ "ventaglio": {
+  "osso": "manL",
+  "arriva": 0.9,
+  "allunga": [
+   "L",
+   15,
+   0.95
+  ]
+ },
+ "tallone": {
+  "osso": "pieR",
+  "arriva": 0.8,
+  "ascia": true
+ },
+ "stinco": {
+  "osso": "pieL",
+  "da": "frontale",
+  "abbassa": [
+   "L",
+   0.22,
+   0.5
+  ],
+  "arriva": 1.0
+ },
+ "steso": {
+  "corpo": true,
+  "via": [
+   0,
+   -0.22
+  ]
+ },
+ "rialza": {
+  "corpo": true,
+  "via": [
+   -0.22,
+   0
+  ]
+ },
+ "rialzaP": {
+  "corpo": true,
+  "via": [
+   0.3,
+   0
+  ]
+ },
+ "crolla": {
+  "corpo": true,
+  "zero": 0,
+  "via": [
+   0,
+   0.3
+  ]
+ },
+ "capriolaT": {
+  "corpo": true,
+  "zero": 0,
+  "via": [
+   0,
+   0
+  ]
+ },
+ "capovolta": {
+  "corpo": true,
+  "zero": 0,
+  "via": [
+   0,
+   0
+  ],
+  "calcia": true
+ }
+}

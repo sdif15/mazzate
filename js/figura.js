@@ -5,7 +5,7 @@ import { matCorpo, matContorno, matOmbra, geometria, N } from './materiali.js';
 import { dipingiViso } from './viso.js';
 import { dipingiStoffa } from './stoffa.js';
 import { Scheletro, mescola, specchia, NP, vec } from './posa.js';
-import { leggi, fase, ferma, passo, corsa, BASI, COLPI } from './anim.js';
+import { leggi, fase, ferma, corsa, BASI, COLPI } from './anim.js';
 import { MOSSE, LOTTATORI } from './mosse.js';
 const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, liscio = t => t * t * (3 - 2 * t);
 
@@ -13,6 +13,9 @@ const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a 
 export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', girato: 'manR', martello: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', rialzaCalcio: 'pieL' };
 const GEMELLO = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
 export const COLORE = { giorgia: '#c8d64a', olga: '#4f7fe0', luca: '#ff9a3a', roxy: '#e0405a', manu: '#ff4a2a', sdif: '#b57ae0', gianni: '#ffd23a', ciro: '#4ab0ff', matteo: '#ff8a3a', mariarita: '#5fd0e0', annarosa: '#ff7a9a', marika: '#4fe0c0', kekka: '#a8f03a', francy: '#ff6ab0', martina: '#ff5a7a', paolo: '#5fc06a', anna: '#ff3a3a', raffaele: '#ffb03a' };
+
+/* stati in cui il corpo vola, è a terra o corre: lì i piedi seguono la posa */
+const SENZA_APPOGGIO = new Set(['v', 'te', 'ri', 'mu', 'cr', 'sal', 'co', 'su', 'ss', 'sp', 'in']);
 
 export class Figura {
   /** dati: risultato di costruisci(); specchiata: chi sta a destra, così il petto guarda sempre la telecamera */
@@ -44,10 +47,10 @@ export class Figura {
     this.ossaScia = '';
     switch (p.st) {
       case 'f': if (S.fase === 'intro' || S.fase === 'fermo') { ferma(g, this.tempo, o); } else ferma(g, this.tempo, o); n = 9; if (this.prono) this.prono = false; break;
-      case 'a': this.ph += .042 * passi; passo(g, this.ph, 1, o); n = 8; break;
-      case 'i': this.ph += .036 * passi; passo(g, this.ph, -1, o); n = 8; if (q.st === 'm' && abs(q.x - p.x) + abs(q.z - p.z) < 2.4) an('m', 'parataA', 1, 5); break;
+      case 'a': ferma(g, this.tempo, o); o[6] += 4; o[9] += 2; n = 8; break;
+      case 'i': ferma(g, this.tempo, o); o[6] -= 3; o[9] -= 1; n = 8; if (q.st === 'm' && abs(q.x - p.x) + abs(q.z - p.z) < 2.4) an('m', 'parataA', 1, 5); break;
       case 'g': an('m', 'giu', .5, 5); o[1] += sin(this.tempo * 6) * .008; if (q.st === 'm' && p.inp & 2) { an('m', 'parataB', 1, 4); } break;
-      case 'sa': an('m', 'scatto', t / 17, 3); break; case 'co': this.ph += .055 * passi; corsa(g, this.ph, o); n = 5; viso = 'urlo'; break; case 'si': an('m', 'scattoI', t / 20, 3); break;
+      case 'sa': an('m', 'scatto', t / 17, 3); break; case 'co': this.ph += .046 * passi; corsa(g, this.ph, o); n = 5; viso = 'urlo'; break; case 'si': an('m', 'scattoI', t / 20, 3); break;
       case 'sl': an('m', (p.lato > 0) !== this.spec ? 'latoR' : 'latoL', t / 16, 3); k += p.lato; break;
       case 'sal': an('m', 'salta', t / 34, 3); break;
       case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(t, m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
@@ -57,8 +60,8 @@ export class Figura {
       case 'cr': an('m', 'crolla', t / 74, 3); viso = 'dolore'; this.prono = true; break;
       case 'v': viso = 'dolore'; this.prono = false; if (p.hk === 'S') an('m', 'avvita', min(1, t / 36), 3); else if (p.hk === 'J') { an('m', 'colpitoV', min(1, t / 26), 2); k += p.cj; } else if (p.hk === 'K') { an('m', 'vola', min(1, .25 + t / 40), 3); k += p.cj; } else an('m', 'vola', clamp((.104 - p.vy) / .22, 0, 1), 4); if (this.primaV !== 'v') this.daPiedi = true; else if (t < this.tV) this.daPiedi = false; this.tV = t; giuPer = p.vy < .02 || p.hk !== 'L' ? 1 - liscio(clamp((p.y - .02) / .85, 0, 1)) : 0; if (this.daPiedi && p.hk === 'K') giuPer *= liscio(clamp((t - 2) / 15, 0, 1)); break; // chi parte da in piedi non si affloscia di colpo
       case 'mu': an('m', 'muro', t / 58, 2); viso = 'dolore'; break;
-      case 'te': if (this.prono) an('m', 'crolla', 1, 4); else an('m', 'steso', min(1, t / 26), 3); viso = p.hp <= 0 ? 'ko' : t < 14 ? 'dolore' : 'battito'; break;
-      case 'ri': { const kk = p.hk; if (kk === 'K') { an('m', 'rialzaCalcio', t / 42, 4); this.ossaScia = t > 16 && t < 27 ? 'pieL' : ''; } else if (kk === 'C') an('m', 'capriolaT', t / 32, 4); else an('m', 'rialza', this.prono ? .5 + .5 * t / 28 : t / 28, 5); if (t > 20) this.prono = false; break; }
+      case 'te': if (this.prono) an('m', 'crolla', 1, 4); else an('m', 'steso', min(1, .40 + .60 * t / 24), 4); viso = p.hp <= 0 ? 'ko' : t < 14 ? 'dolore' : 'battito'; break;
+      case 'ri': { const kk = p.hk; if (kk === 'K') { an('m', 'rialzaCalcio', t / 42, 4); this.ossaScia = t > 16 && t < 27 ? 'pieL' : ''; } else if (kk === 'C') an('m', 'capriolaT', t / 32, 4); else an('m', this.prono ? 'rialzaP' : 'rialza', t / 28, 5); if (t > 20) this.prono = false; break; }
       case 'pr': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.chi, t / m.D, 4); viso = t / m.D > .3 && t / m.D < .65 ? 'urlo' : 'deciso'; break; }
       case 'sp': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.sub, t / m.D, 4); viso = 'stupore'; if (t > m.D * .5) viso = 'dolore'; this.prono = false; break; }
       case 'li': an('m', 'liberaA', t / 26, 3); break;
@@ -69,12 +72,12 @@ export class Figura {
     }
     if (S.fase === 'fr' && p.st === 'f' && S.esito === 3) { an('m', 'delusione', min(1, S.ft / 60), 14); viso = 'calmo'; }
     let fin = o; if (this.spec) fin = specchia(o, this.tmp); if (['f', 'a', 'i', 'pa', 'co'].includes(p.st)) fin[13] += this.spec ? 14 : -14; // la testa si apre un po' verso chi guarda
-    if (giuPer) fin[1] = fin[1] * (1 - giuPer) - .985 * giuPer + (1 - giuPer) * -.1;
+    if (giuPer) { const y1 = fin[1] * (1 - giuPer) - .93 * giuPer + (1 - giuPer) * -.1, dy = y1 - fin[1]; fin[1] = y1; fin[28] += dy; fin[31] += dy; } // tutto il corpo scende insieme, gambe comprese
     this.primaV = p.st; this.mostra(k, fin, n);
     // battito di ciglia
     this.batt -= passi / 60; if (this.batt < 0) { if (viso === 'deciso' || viso === 'calmo') viso = 'battito'; if (this.batt < -.10) this.batt = 1.4 + Math.random() * 3; } this.espressione(viso);
     const tr = p.st === 'v' || p.st === 'mu' ? [p.fx, p.fz] : [p.fx, p.fz], ang = atan2(tr[0], tr[1]); let d = ang - this.rot; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; const salto = this.appena !== true; this.rot += salto || (p.st === 'f' && abs(d) > 2.6) ? d : d * min(1, .35 * passi); this.appena = true; if (p.st === 'f' && abs(d) > 2.6) this.bl = 1, this.pose.set(fin);
-    this.pos = [p.x, y, p.z]; if (S.hs > 0 && (p.st === 'h' || p.st === 'v' || p.st === 'cr' || p.st === 'ss' || p.st === 'mu')) { const a = (S.hs % 2 ? 1 : -1) * min(.035, .006 + S.hs * .003); this.pos[0] += p.fx * a; this.pos[2] += p.fz * a; }
+    this.stato = p.st; this.pos = [p.x, y, p.z]; if (S.hs > 0 && (p.st === 'h' || p.st === 'v' || p.st === 'cr' || p.st === 'ss' || p.st === 'mu')) { const a = (S.hs % 2 ? 1 : -1) * min(.035, .006 + S.hs * .003); this.pos[0] += p.fx * a; this.pos[2] += p.fz * a; }
     this.applica(passi);
   }
   entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'braccia', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla' }[this.id] || 'braccia'; }
@@ -84,8 +87,28 @@ export class Figura {
     if (a.startsWith('man') && ['jab', 'diretto', 'gancio', 'gancioD', 'girato', 'ventaglio'].includes(m.an)) { const i = a === 'manL' ? 16 : 19, mia = s.braL[1] - .06 + o[i] * (s.up + s.fo); o[i] += clamp((yT - mia) / (s.up + s.fo), -.45, .45) * w; }
     else if (a.startsWith('pie') && ['alto', 'medio', 'frontale', 'frontaleD', 'laterale', 'dietro'].includes(m.an)) { const i = a === 'pieL' ? 28 : 31, leg = s.cos + s.sti, mia = o[i] * leg + s.cav, dest = m.an === 'alto' ? yT : yP - .06; o[i] += clamp((dest - mia) / leg, -.30, .24) * w; }
   }
-  applica(passi = 1) {
-    const S = this.sch.risolvi(this.pose), G = this.gruppo; G.position.set(...this.pos); G.rotation.y = this.rot; if (this.lunghi) this.chioma(passi); S.scrivi(this.ossa); this.scossa *= .8;
+  /* Appoggio dei piedi. Un piede a terra resta inchiodato dov'è; quando il corpo si è spostato troppo si stacca,
+     fa un passo ad arco e si rimette davanti, un piede alla volta. È solo aspetto: le regole dello scontro non cambiano. */
+  passi(n) {
+    const p = this.vis ||= new Float64Array(NP); p.set(this.pose); const gam = this.sch.gam, X = this.pos, c = cos(this.rot), s = sin(this.rot), st = this.stato, g0 = v => abs(v - 360 * Math.round(v / 360));
+    const v = this.velo ||= [0, 0, X[0], X[2]], salto = Math.hypot(X[0] - v[2], X[2] - v[3]); if (n > 0) { const a = min(1, .35 * n); v[0] += ((X[0] - v[2]) / n - v[0]) * a; v[1] += ((X[2] - v[3]) / n - v[1]) * a; } v[2] = X[0]; v[3] = X[2]; if (salto > .5) v[0] = v[1] = 0;
+    if (salto > .5 || SENZA_APPOGGIO.has(st) || X[1] > .03 || g0(p[3]) > 14 || g0(p[4]) > 14 || g0(p[5]) > 14) { this.app = null; return p; }
+    const A = this.app ||= {}, vel = Math.hypot(v[0], v[1]), corre = vel > .042, avanti = v[0] * s + v[1] * c, altri = { L: 'R', R: 'L' }; let bob = 0;
+    const D = {}; for (const [k, i, ip] of [['L', 27, 39], ['R', 30, 41]]) { const x = p[i] * gam, z = p[i + 2] * gam; D[k] = { i, ip, x: X[0] + x * c + z * s, z: X[2] - x * s + z * c, yaw: p[ip + 1] * PI / 180 + this.rot, terra: p[i + 1] < .03, z0: z }; }
+    const err = k => { const f = A[k]; return f ? Math.hypot(D[k].x - f.x, D[k].z - f.z) : 0; }, ordine = err('L') + (avanti * D.L.z0 > 0 ? .06 : 0) >= err('R') + (avanti * D.R.z0 > 0 ? .06 : 0) ? ['L', 'R'] : ['R', 'L'];
+    for (const k of ordine) {
+      const d = D[k], o = A[altri[k]]; let f = A[k]; if (!d.terra) { if (f) f.aria = 1; else A[k] = { x: d.x, z: d.z, yaw: d.yaw, k: 0, aria: 1 }; continue; }
+      if (!f || f.aria) { f = A[k] = { x: d.x, z: d.z, yaw: d.yaw, k: 0 }; }
+      let gir = d.yaw - f.yaw; gir -= 2 * PI * Math.round(gir / (2 * PI)); const e = err(k), so = st === 'm' ? .09 : vel > .008 ? .10 : .07;
+      if (!f.k && n > 0 && (e > so || abs(gir) > .55) && (!(o && o.k) || corre && o.k > .45 || e > .34)) { f.k = 1e-3; f.da = [f.x, f.z, f.yaw]; f.n = corre ? 7 : st === 'm' || st === 'h' ? 6 : vel > .015 ? 9 : 10; f.h = min(.10, .03 + e * .22); }
+      if (f.k) { f.k = min(1, f.k + n / f.n); const resto = (1 - f.k) * f.n, u = liscio(f.k), ax = d.x + v[0] * (resto + f.n * .45), az = d.z + v[1] * (resto + f.n * .45); let gy = d.yaw - f.da[2]; gy -= 2 * PI * Math.round(gy / (2 * PI));
+        f.x = f.da[0] + (ax - f.da[0]) * u; f.z = f.da[1] + (az - f.da[1]) * u; f.yaw = f.da[2] + gy * u; const al = sin(f.k * PI); p[d.i + 1] = max(p[d.i + 1], f.h * al / gam); p[d.ip] += 16 * al * (1 - f.k); bob = max(bob, al); if (f.k >= 1) f.k = 0; }
+      const wx = f.x - X[0], wz = f.z - X[2]; p[d.i] = (wx * c - wz * s) / gam; p[d.i + 2] = (wx * s + wz * c) / gam; p[d.ip + 1] = (f.yaw - this.rot) * 180 / PI;
+    }
+    if (bob && vel > .008) { p[1] -= .012 + .012 * bob; } return p;
+  }
+  applica(passi = 1) { // la chioma e i passi avanzano col tempo di gioco
+    const S = this.sch.risolvi(this.passi(passi), null, max(.34, min(3, passi))), G = this.gruppo; G.position.set(...this.pos); G.rotation.y = this.rot; if (this.lunghi) this.chioma(passi); S.scrivi(this.ossa); this.scossa *= .8;
   }
   /* punto di un osso nel mondo */
   mondo(osso, avanti = 0) { const b = O[osso], q = this.sch.o[b], R = this.sch.R[b]; let v = q; if (avanti) { const d = osso.startsWith('man') ? this.J.dir[osso.slice(-1)] : osso.startsWith('pie') ? [0, -.2, 1] : [0, 1, 0], e = vec.app(R, d); v = [q[0] + e[0] * avanti, q[1] + e[1] * avanti, q[2] + e[2] * avanti]; } const c = cos(this.rot), s = sin(this.rot); return [this.pos[0] + v[0] * c + v[2] * s, this.pos[1] + v[1], this.pos[2] - v[0] * s + v[2] * c]; }

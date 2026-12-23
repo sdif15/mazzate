@@ -1,6 +1,6 @@
 /* Tiene tutto il gioco nel telefono: dopo la prima apertura si gioca senza internet (l'online no, ovviamente).
    Quando cambi un file, aumenta VERSIONE: i telefoni si aggiornano da soli alla riapertura. */
-const VERSIONE = 'mazzate-1.5.0';
+const VERSIONE = 'mazzate-1.5.1';
 const FILE = ['./', 'index.html', 'manifest.webmanifest', 'css/stile.css', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'font/slab.woff2', 'font/barlow600.woff2', 'font/barlow800.woff2', 'lib/three.module.min.js', 'lib/three.core.min.js', 'img/gruppo.webp', 'img/gruppo-v.webp', 'img/volti.webp',
   ...['cortile', 'piazza', 'casale', 'chiesa', 'montegrappa', 'palestra'].map(a => `img/ar_${a}.webp`),
   ...['anim', 'app', 'arene', 'clip', 'comandi', 'corpo', 'effetti', 'figura', 'forma', 'furie', 'ia', 'materiali', 'mosse', 'operaio', 'personaggi', 'pezzi', 'posa', 'pubblico', 'regia', 'rete', 'sim', 'stoffa', 'suono', 'testa', 'testi', 'torneo', 'viso'].map(f => `js/${f}.js`)];

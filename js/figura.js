@@ -1,0 +1,103 @@
+// Un lottatore in scena: maglia, visi, capelli che si muovono, e la posa giusta per ogni stato dello scontro.
+import * as T from '../lib/three.module.min.js';
+import { O } from './corpo.js';
+import { matCorpo, matContorno, matOmbra, geometria, N } from './materiali.js';
+import { dipingiViso } from './viso.js';
+import { dipingiStoffa } from './stoffa.js';
+import { Scheletro, mescola, specchia, NP, vec } from './posa.js';
+import { leggi, fase, ferma, passo, corsa, BASI, COLPI } from './anim.js';
+import { MOSSE, LOTTATORI } from './mosse.js';
+const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, liscio = t => t * t * (3 - 2 * t);
+
+/* arto che colpisce, per la scia e per la mira */
+export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', girato: 'manR', martello: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', rialzaCalcio: 'pieL' };
+const GEMELLO = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
+export const COLORE = { giorgia: '#c8d64a', olga: '#4f7fe0', luca: '#ff9a3a', roxy: '#e0405a', manu: '#ff4a2a', sdif: '#b57ae0', gianni: '#ffd23a', ciro: '#4ab0ff', matteo: '#ff8a3a', mariarita: '#5fd0e0', annarosa: '#ff7a9a', marika: '#4fe0c0', kekka: '#a8f03a', francy: '#ff6ab0', martina: '#ff5a7a', paolo: '#5fc06a', anna: '#ff3a3a', raffaele: '#ffb03a' };
+
+export class Figura {
+  /** dati: risultato di costruisci(); specchiata: chi sta a destra, così il petto guarda sempre la telecamera */
+  constructor(dati, specchiata = false, opz = {}) {
+    const { P, A, J } = dati; this.P = P; this.A = A; this.J = J; this.id = P.id; this.spec = specchiata; this.g = LOTTATORI[P.id]?.stile || 'boxe'; this.gruppo = new T.Group(); this.sch = new Scheletro(J);
+    const tx = new T.CanvasTexture(dipingiStoffa(P, A)); tx.premultiplyAlpha = true; tx.anisotropy = 4; this.tx = [tx]; this.visi = {}; this.opz = opz;
+    const mc = this.mc = matCorpo(tx), mt = this.mt = matCorpo(this.viso('deciso')); for (const k of ['ossa', 'lampo', 'aura']) mt.uniforms[k] = mc.uniforms[k]; this.ossa = mc.uniforms.ossa.value;
+    this.geo = geometria(dati.corpo); this.geoT = geometria(dati.testa); this.om = matOmbra(mc.uniforms.ossa); this.ko = matContorno(mc.uniforms.ossa);
+    const met = (g, m, o) => { const e = new T.Mesh(g, m); e.frustumCulled = false; e.renderOrder = o; this.gruppo.add(e); return e; };
+    this.ombra = met(this.geo, this.om, 1); if (!opz.leggera) { met(this.geo, this.ko, 2); met(this.geoT, this.ko, 2); } met(this.geo, mc, 3); met(this.geoT, mt, 3);
+    this.pose = Float64Array.from(BASI[this.g]); this.meta = new Float64Array(NP); this.da = new Float64Array(NP); this.tmp = new Float64Array(NP); this.bl = 1; this.blN = 1; this.chiave = ''; this.ph = 0; this.rot = 0; this.pos = [0, 0, 0]; this.batt = 2; this.exp = ''; this.prono = false; this.tempo = Math.random() * 9;
+    this.lunghi = !['divisi', 'arruffati', 'ricciAlti', 'rasati', 'frangia', 'ciuffo', 'pompadour', 'tendina'].includes(P.stile); this.cap = null; this.scossa = 0;
+  }
+  viso(n) { if (this.visi[n]) return this.visi[n]; const t = new T.CanvasTexture(dipingiViso(this.P, n)); t.premultiplyAlpha = true; t.anisotropy = 4; this.tx.push(t); return this.visi[n] = t; }
+  /** disegna prima dello scontro le espressioni che serviranno: così nessuna fa scattare il gioco */
+  prepara(r) { for (const n of ['deciso', 'battito', 'urlo', 'dolore', 'furbo', 'stupore', 'ko', 'calmo', 'sorriso']) { const t = this.viso(n); if (r && r.initTexture) r.initTexture(t); } if (r && r.initTexture) r.initTexture(this.tx[0]); }
+  espressione(n) { if (n !== this.exp) { this.exp = n; this.mt.uniforms.mappa.value = this.viso(n); } }
+  smonta() { this.geo.dispose(); this.geoT.dispose(); this.tx.forEach(t => t.dispose()); [this.mc, this.mt, this.om, this.ko].forEach(m => m.dispose()); this.gruppo.removeFromParent(); }
+
+  /** Imposta la posa con una dissolvenza dalla precedente. chiave: nome dell'animazione in corso */
+  mostra(chiave, p, n = 6) {
+    if (chiave !== this.chiave) { this.chiave = chiave; this.da.set(this.pose); for (const i of [3, 4, 5]) { const giri = Math.round((this.da[i] - p[i]) / 360) * 360; this.da[i] -= giri; } this.bl = 0; this.blN = n; }
+    if (this.bl < 1) { this.bl = min(1, this.bl + 1 / this.blN); mescola(this.da, p, liscio(this.bl), this.pose); } else this.pose.set(p);
+  }
+
+  /** p, q: lottatori della simulazione · S: stato · fur: regia della furia in corso */
+  segui(p, q, S, passi, fur, avv) {
+    const g = this.g, o = this.meta, L = LOTTATORI[this.id], t = p.t; this.tempo += passi / 60; let k = p.st, n = 6, viso = 'deciso', y = p.y, giuPer = 0; const an = (tipo, nome, u, nn = 6) => { leggi(tipo, nome, g, u, o); k = tipo + nome; n = nn; };
+    this.ossaScia = '';
+    switch (p.st) {
+      case 'f': if (S.fase === 'intro' || S.fase === 'fermo') { ferma(g, this.tempo, o); } else ferma(g, this.tempo, o); n = 9; if (this.prono) this.prono = false; break;
+      case 'a': this.ph += .042 * passi; passo(g, this.ph, 1, o); n = 8; break;
+      case 'i': this.ph += .036 * passi; passo(g, this.ph, -1, o); n = 8; if (q.st === 'm' && abs(q.x - p.x) + abs(q.z - p.z) < 2.4) an('m', 'parataA', 1, 5); break;
+      case 'g': an('m', 'giu', .5, 5); o[1] += sin(this.tempo * 6) * .008; if (q.st === 'm' && p.inp & 2) { an('m', 'parataB', 1, 4); } break;
+      case 'sa': an('m', 'scatto', t / 17, 3); break; case 'co': this.ph += .055 * passi; corsa(g, this.ph, o); n = 5; viso = 'urlo'; break; case 'si': an('m', 'scattoI', t / 20, 3); break;
+      case 'sl': an('m', (p.lato > 0) !== this.spec ? 'latoR' : 'latoL', t / 16, 3); k += p.lato; break;
+      case 'sal': an('m', 'salta', t / 34, 3); break;
+      case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(t, m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
+        if (t > m.s - 5 && t < m.s + m.a + 3) { viso = 'urlo'; this.ossaScia = ARTO[m.an]; } if (!m.cm && !m.moto && avv) this.mira(o, m, t, avv); break; }
+      case 'pa': an('m', 'parataA', t / max(12, p.stun), 2); break; case 'pb': an('m', 'parataB', t / max(12, p.stun), 2); break;
+      case 'h': an('m', { A: 'colpitoA', M: 'colpitoM', B: 'colpitoB', F: 'barcolla' }[p.hk] || 'colpitoA', t / max(p.stun, 18), 2); k += p.cn; viso = 'dolore'; break;
+      case 'cr': an('m', 'crolla', t / 74, 3); viso = 'dolore'; this.prono = true; break;
+      case 'v': viso = 'dolore'; this.prono = false; if (p.hk === 'S') an('m', 'avvita', min(1, t / 36), 3); else if (p.hk === 'J') { an('m', 'colpitoV', min(1, t / 26), 2); k += p.cj; } else if (p.hk === 'K') { an('m', 'vola', min(1, .25 + t / 40), 3); k += p.cj; } else an('m', 'vola', clamp((.104 - p.vy) / .22, 0, 1), 4); if (this.primaV !== 'v') this.daPiedi = true; else if (t < this.tV) this.daPiedi = false; this.tV = t; giuPer = p.vy < .02 || p.hk !== 'L' ? 1 - liscio(clamp((p.y - .02) / .85, 0, 1)) : 0; if (this.daPiedi && p.hk === 'K') giuPer *= liscio(clamp((t - 2) / 15, 0, 1)); break; // chi parte da in piedi non si affloscia di colpo
+      case 'mu': an('m', 'muro', t / 58, 2); viso = 'dolore'; break;
+      case 'te': if (this.prono) an('m', 'crolla', 1, 4); else an('m', 'steso', min(1, t / 26), 3); viso = p.hp <= 0 ? 'ko' : t < 14 ? 'dolore' : 'battito'; break;
+      case 'ri': { const kk = p.hk; if (kk === 'K') { an('m', 'rialzaCalcio', t / 42, 4); this.ossaScia = t > 16 && t < 27 ? 'pieL' : ''; } else if (kk === 'C') an('m', 'capriolaT', t / 32, 4); else an('m', 'rialza', this.prono ? .5 + .5 * t / 28 : t / 28, 5); if (t > 20) this.prono = false; break; }
+      case 'pr': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.chi, t / m.D, 4); viso = t / m.D > .3 && t / m.D < .65 ? 'urlo' : 'deciso'; break; }
+      case 'sp': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.sub, t / m.D, 4); viso = 'stupore'; if (t > m.D * .5) viso = 'dolore'; this.prono = false; break; }
+      case 'li': an('m', 'liberaA', t / 26, 3); break;
+      case 'su': case 'ss': if (fur) { const r = fur.posa(p.st === 'su' ? 'A' : 'D', t); an(r.tipo, r.nome, r.u, r.n || 5); k += r.k || ''; viso = r.viso || (p.st === 'su' ? 'deciso' : 'dolore'); y = r.y || 0; } this.prono = false; break;
+      case 'vi': an('m', L.vince, min(1, t / 105), 10); viso = t > 24 ? (L.vince === 'braccia' || L.vince === 'punta' ? 'furbo' : L.vince === 'ops' ? 'stupore' : 'sorriso') : 'calmo'; break;
+      case 'in': an('m', this.entrata(), min(1, max(0, t - 6) / 95), 10); viso = 'furbo'; break;
+      default: ferma(g, this.tempo, o);
+    }
+    if (S.fase === 'fr' && p.st === 'f' && S.esito === 3) { an('m', 'delusione', min(1, S.ft / 60), 14); viso = 'calmo'; }
+    let fin = o; if (this.spec) fin = specchia(o, this.tmp); if (['f', 'a', 'i', 'pa', 'co'].includes(p.st)) fin[13] += this.spec ? 14 : -14; // la testa si apre un po' verso chi guarda
+    if (giuPer) fin[1] = fin[1] * (1 - giuPer) - .985 * giuPer + (1 - giuPer) * -.1;
+    this.primaV = p.st; this.mostra(k, fin, n);
+    // battito di ciglia
+    this.batt -= passi / 60; if (this.batt < 0) { if (viso === 'deciso' || viso === 'calmo') viso = 'battito'; if (this.batt < -.10) this.batt = 1.4 + Math.random() * 3; } this.espressione(viso);
+    const tr = p.st === 'v' || p.st === 'mu' ? [p.fx, p.fz] : [p.fx, p.fz], ang = atan2(tr[0], tr[1]); let d = ang - this.rot; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; const salto = this.appena !== true; this.rot += salto || (p.st === 'f' && abs(d) > 2.6) ? d : d * min(1, .35 * passi); this.appena = true; if (p.st === 'f' && abs(d) > 2.6) this.bl = 1, this.pose.set(fin);
+    this.pos = [p.x, y, p.z]; if (S.hs > 0 && (p.st === 'h' || p.st === 'v' || p.st === 'cr' || p.st === 'ss' || p.st === 'mu')) { const a = (S.hs % 2 ? 1 : -1) * min(.035, .006 + S.hs * .003); this.pos[0] += p.fx * a; this.pos[2] += p.fz * a; }
+    this.applica(passi);
+  }
+  entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'braccia', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla' }[this.id] || 'braccia'; }
+  /* corregge l'altezza del colpo sulla statura dell'avversario */
+  mira(o, m, t, avv) {
+    const w = t < m.s ? max(0, (t - m.s + 6) / 6) : t < m.s + m.a ? 1 : max(0, 1 - (t - m.s - m.a) / 8); if (w <= 0) return; const a = ARTO[m.an], s = this.J; if (!a || avv.pos[1] > .6) return; const yT = avv.pos[1] + avv.sch.o[O.testa][1] + .05, yP = avv.pos[1] + avv.sch.o[O.petto][1] + .1;
+    if (a.startsWith('man') && ['jab', 'diretto', 'gancio', 'gancioD', 'girato', 'ventaglio'].includes(m.an)) { const i = a === 'manL' ? 16 : 19, mia = s.braL[1] - .06 + o[i] * (s.up + s.fo); o[i] += clamp((yT - mia) / (s.up + s.fo), -.45, .45) * w; }
+    else if (a.startsWith('pie') && ['alto', 'medio', 'frontale', 'frontaleD', 'laterale', 'dietro'].includes(m.an)) { const i = a === 'pieL' ? 28 : 31, leg = s.cos + s.sti, mia = o[i] * leg + s.cav, dest = m.an === 'alto' ? yT : yP - .06; o[i] += clamp((dest - mia) / leg, -.30, .24) * w; }
+  }
+  applica(passi = 1) {
+    const S = this.sch.risolvi(this.pose), G = this.gruppo; G.position.set(...this.pos); G.rotation.y = this.rot; if (this.lunghi) this.chioma(passi); S.scrivi(this.ossa); this.scossa *= .8;
+  }
+  /* punto di un osso nel mondo */
+  mondo(osso, avanti = 0) { const b = O[osso], q = this.sch.o[b], R = this.sch.R[b]; let v = q; if (avanti) { const d = osso.startsWith('man') ? this.J.dir[osso.slice(-1)] : osso.startsWith('pie') ? [0, -.2, 1] : [0, 1, 0], e = vec.app(R, d); v = [q[0] + e[0] * avanti, q[1] + e[1] * avanti, q[2] + e[2] * avanti]; } const c = cos(this.rot), s = sin(this.rot); return [this.pos[0] + v[0] * c + v[2] * s, this.pos[1] + v[1], this.pos[2] - v[0] * s + v[2] * c]; }
+  ossoVero(n) { return this.spec ? GEMELLO(n) : n; }
+  /* capelli lunghi: tre punti appesi che inseguono la testa, con peso, attrito e la schiena che li ferma */
+  chioma(passi) {
+    const S = this.sch, J = this.J, c = cos(this.rot), s = sin(this.rot), M = v => [this.pos[0] + v[0] * c + v[2] * s, this.pos[1] + v[1], this.pos[2] - v[0] * s + v[2] * c], inv = v => { const x = v[0] - this.pos[0], z = v[2] - this.pos[2]; return [x * c - z * s, v[1] - this.pos[1], x * s + z * c]; };
+    const R = S.R[O.testa], p0 = S.o[O.cap1], l = [vec.meno(J.cap2, J.cap1), vec.meno(J.cap3, J.cap2), [0, -.13, 0]], ln = l.map(v => vec.hypot(...v)); const W0 = M(p0);
+    if (!this.cap || Math.hypot(W0[0] - this.cap.w[0], W0[2] - this.cap.w[2]) > 1.2) { this.cap = { w: W0, p: [], v: [] }; let q = p0; for (let i = 0; i < 3; i++) { q = vec.piu(q, vec.app(R, l[i])); this.cap.p.push(M(q)); this.cap.v.push([0, 0, 0]); } }
+    const C = this.cap; C.w = W0; const petto = M(S.o[O.petto]), collo = M(S.o[O.collo]); let q = p0;
+    for (let n = 0; n < min(2, max(1, passi | 0)); n++) { let su = W0, loc = p0; for (let i = 0; i < 3; i++) { loc = vec.piu(loc, vec.app(R, l[i])); const rip = M(loc), p = C.p[i], v = C.v[i], rig = [.10, .055, .035][i]; for (let a = 0; a < 3; a++) { v[a] = v[a] * .86 + (rip[a] - p[a]) * rig + (a === 1 ? -.0022 : 0); p[a] += v[a]; } const d = [p[0] - su[0], p[1] - su[1], p[2] - su[2]], m = Math.hypot(...d) || 1; for (let a = 0; a < 3; a++) p[a] = su[a] + d[a] / m * ln[i];
+        for (const [b, r] of [[petto, .175 * J.s], [collo, .105 * J.s]]) { const dx = p[0] - b[0], dy = (p[1] - b[1] - (b === petto ? .10 : 0)) * .55, dz = p[2] - b[2], m2 = Math.hypot(dx, dy, dz) || 1; if (m2 < r) { const f = r / m2; p[0] = b[0] + dx * f; p[2] = b[2] + dz * f; } } su = p; } }
+    const pts = [p0, ...C.p.map(inv)]; for (let i = 0; i < 3; i++) { const b = O['cap' + (i + 1)], d = vec.un(vec.meno(pts[i + 1], pts[i])), d0 = vec.un(l[i]); S.o[b] = pts[i]; S.R[b] = vec.base(d0, vec.orto([0, 0, -1], d0), d, vec.orto(vec.app(R, [0, 0, -1]), d)); }
+  }
+}

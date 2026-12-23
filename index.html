@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>Mazzate! Il torneo di Succivo</title>
+<meta name="claude:search" content="Mazzate! Il torneo di Succivo: picchiaduro 3D da telefono, tablet e computer. Si sceglie uno tra diciotto lottatori disegnati a fumetto e si combatte in arene di paese, con pugni, calci, parate, schivate laterali, combo in aria, prese e un colpo di furia personale. Torneo, sfida veloce, sfida online con codice, due giocatori, allenamento, sopravvivenza e spogliatoio.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#1a1018">
+<meta name="description" content="Il picchiaduro del gruppo: diciotto lottatori, sei arene di Succivo.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Mazzate!">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="css/stile.css">
+</head>
+<body>
+<canvas id="scena" aria-label="Lo scontro"></canvas>
+<div id="lampo" aria-hidden="true"></div>
+<section id="hud" hidden aria-label="Punteggio">
+  <div class="barre"><div class="lot a"><i class="volto"></i><div class="col"><div class="vita"><s></s><b></b></div><div class="sotto"><span class="nome"></span><span class="palle"></span></div></div></div><div class="tempo" id="tempo">60</div><div class="lot b"><i class="volto"></i><div class="col"><div class="vita"><s></s><b></b></div><div class="sotto"><span class="nome"></span><span class="palle"></span></div></div></div></div>
+  <button class="pausa" id="bpausa" aria-label="Pausa"><svg viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></svg></button>
+  <div class="combo a"></div><div class="combo b"></div><div id="annuncio" role="status"></div><div id="battuta"></div><div id="didascalia"></div><div id="dati" hidden></div>
+</section>
+<div id="tasti" hidden>
+  <div class="leva"><i></i></div>
+  <div class="rombo"></div>
+</div>
+<main id="menu"></main>
+<div id="finestra" hidden></div>
+<div id="avviso" role="status"></div>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

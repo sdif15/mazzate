@@ -1,0 +1,119 @@
+// Testa, capelli e occhiali in stile cartone. Unità in metri per una testa di scala 1, origine al centro della testa, viso verso +z.
+// Forme piene e pulite: la testa è un uovo morbido, i capelli sono una massa unica con il bordo netto, più qualche ciocca grande.
+import { Forma, smin, smax, mix, clamp, passo } from './forma.js';
+const { abs, sin, cos, exp, hypot, atan2, sqrt, min, max, PI } = Math;
+const caso = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
+const norma = v => { const l = hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, croce = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], piu = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const spezzata = (t, v) => { if (v <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (v < t[i][0]) { const [a, p] = t[i - 1], [b, q] = t[i], u = (v - a) / (b - a); return p + (q - p) * u * u * (3 - 2 * u); } return t[t.length - 1][1]; };
+
+/** Dove stanno occhi, naso e bocca: le usano sia la scultura sia il disegno del viso. */
+export function misure(P) {
+  const v = P.viso, X = P.tratti || {}, f = P.s === 'f', L = .4 + .6 * v.l, lu = (v.lu ?? 1) - 1, oc = .35 + .65 * (v.oc ?? 1), O = X.occhio || {};
+  return { L, ex: .0365 * L * (X.distanza || 1), ey: -.0050 + (X.occhiY || 0), ew: (f ? .0178 : .0162) * oc * (O.w || 1), eh: (f ? .0218 : .0192) * oc * (O.h || 1), Yn: -.0285 * (.5 + .5 * (X.nasoL || 1)), Yb: -.0570 - lu * .05 + (X.boccaY || 0), Ym: -.0980 - lu * .12 };
+}
+
+export function formaTesta(P) {
+  const v = P.viso, X = P.tratti || {}, f = P.s === 'f', Q = misure(P), { L, Yn, Yb, Ym } = Q, G = (v.g ?? .4) - .4, m = v.m, n = v.n, me = X.mento || 1;
+  const t0 = new Forma(.046), t = { d: (x, y, z) => t0.d(x, y - .0300 * passo(.052, -.030, z) * passo(-.004, -.080, y), z) }; // la mandibola sale verso l'orecchio
+  t0.ell([0, .024, -.012], [.0890 * L, .0930, .0930]).ell([0, -.018, .010], [(f ? .0765 : .0780) * v.l * (.75 + .25 * m), .0600, .0690])
+    .ell([0, Ym + .0310, .0300], [(f ? .0330 : .0420) * v.l * m * me, .0310, .0400], .054);
+  for (const q of [1, -1]) { if (!f) t0.palla([q * .0420 * v.l * m, Ym + .0400, .0140], .0150, .045); if (G > 0) t0.ell([q * .042 * v.l, -.044, .032], [.024 + G * .040, .025 + G * .026, .028 + G * .020], .040); }
+  const davanti = (x, y) => { let z = .17; for (let i = 0; i < 40; i++) { const d = t.d(x, y, z); if (d < 1e-4) break; z -= d * .95; if (z < -.1) break; } return z; };
+  const zr = davanti(0, .004), zn = davanti(0, Yn), zo = davanti(Q.ex, Q.ey), na = new Forma(.012), pu = (X.punta || 1) * (.55 + .45 * n);
+  na.cap([0, .004, zr - .0060], [0, Yn + .006, zn + .0010], .0060, .0078 * (.5 + .5 * n)).ell([0, Yn, zn + .0050 * (X.sporge || 1)], [.0112 * pu, .0092 * pu, .0098 * pu], .010);
+  const scoperte = !(P.stile === 'lunghi' && !(P.taglio || {}).dietro), ax0 = .0880 * L;
+  const orecchio = (ax, y, z) => { const a = ax - ax0 - .0050, b = y + .008, c = z + .010, A = a * .90 + c * .42, C = c * .90 - a * .42, k = hypot(A / .0090, b / .0235, C / .0165), e = (k - 1) * .0090, i = (hypot((A - .0085) / .0060, (b - .001) / .0140, (C - .001) / .0088) - 1) * .0060; return smax(e, -i, .005); };
+  const d = (x, y, z) => { let D = t.d(x, y, z); if (z > .03 && D < .04) D = smin(D, na.d(x, y, z), .0085); if (scoperte && abs(x) > .06 && D < .05) D = smin(D, orecchio(abs(x), y, z), .005); return D; };
+  return { d, cranio: t, davanti, zr, zn, zo, ...Q, ax0, scoperte };
+}
+
+/* ---------- ciocche: nastri a sezione ovale lungo una curva ---------- */
+export class Ciocche {
+  constructor(seme = 1) { this.pos = []; this.nor = []; this.uv = []; this.tg = []; this.ao = []; this.tn = []; this.idx = []; this.n = seme; }
+  /** pts: punti della curva · w: mezza larghezza · h: mezzo spessore · o: { tip 0 a punta - 1 tagliata, seg, giro lati, ao, tn, nf normale verso l'esterno, tondo } */
+  add(pts, w, h, o = {}) {
+    const id = this.n++, n = pts.length, P = i => pts[i < 0 ? 0 : i >= n ? n - 1 : i]; let len = 0; for (let i = 1; i < n; i++) len += hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1], pts[i][2] - pts[i - 1][2]);
+    const S = this.leggero ? clamp(Math.ceil(len / .035), 4, 9) : o.seg || clamp(Math.ceil(len / .0115), 5, 30), R = this.leggero ? 4 : o.giro || 8, base = this.pos.length / 3, tip = o.tip ?? .12, rad = o.rad ?? .62, fu = o.tn ?? caso(id * 3.1), Q = [];
+    for (let s = 0; s <= S; s++) { const u = s / S * (n - 1), i = Math.min(n - 2, Math.floor(u)), t = u - i, a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2); Q.push([0, 1, 2].map(k => .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t))); }
+    let l = 0; for (let s = 0; s <= S; s++) {
+      const u = s / S, p = Q[s], T = norma(piu(Q[Math.min(S, s + 1)], Q[Math.max(0, s - 1)], -1)); if (s) l += hypot(...piu(p, Q[s - 1], -1));
+      let N = o.nf ? o.nf(p, u) : p[1] > -.03 ? norma([p[0], p[1] - clamp(p[1], -.03, .045), p[2] + .014]) : norma([p[0], 0, p[2] + .024]); N = norma(piu(N, T, -punto(N, T))); const B = croce(T, N), pr = mix(rad, 1, passo(0, .22, u)) * (1 - (1 - tip) * passo(o.da ?? .55, 1, u)), W = w * pr, H = h * mix(.8, 1, passo(0, .2, u)) * (1 - .55 * passo(.7, 1, u));
+      for (let r = 0; r < R; r++) { const a = r / R * 2 * PI, ca = cos(a), sa = sin(a); this.pos.push(p[0] + B[0] * ca * W + N[0] * sa * H, p[1] + B[1] * ca * W + N[1] * sa * H, p[2] + B[2] * ca * W + N[2] * sa * H);
+        const nn = norma([0, 1, 2].map(k => B[k] * ca / W + N[k] * sa / H)), z = o.tondo ? nn : norma(sa > -.05 ? piu(nn, N, o.massa ?? .55) : nn); this.nor.push(...z); this.uv.push(id * 1.37 + ca * w / .0085, l * 10); this.tg.push(...T); this.ao.push((o.ao ?? 1) * (o.tondo ? 1 : mix(o.ab ?? .50, 1, passo(-.6, .5, sa)) * mix(o.ar ?? .72, 1, passo(0, .25, u)))); this.tn.push(fu, u); }
+    }
+    for (let s = 0; s < S; s++) for (let r = 0; r < R; r++) { const a = base + s * R + r, b = base + s * R + (r + 1) % R, c = a + R, d = b + R; this.idx.push(a, d, b, a, c, d); }
+    for (const [s, g] of [[0, 1], [S, 0]]) { const c = this.pos.length / 3, o0 = base + s * R; let p = Q[s], T = norma(piu(Q[Math.min(S, s + 1)], Q[Math.max(0, s - 1)], -1)); if (g) T = T.map(v => -v); this.pos.push(...p); this.nor.push(...(o.tondo ? T : norma(piu(o.nf ? o.nf(p, s / S) : p[1] > -.03 ? [p[0], p[1] - clamp(p[1], -.03, .045), p[2] + .014] : [p[0], 0, p[2] + .024], T, .004)))); this.uv.push(id * 1.37, s ? l * 10 : 0); this.tg.push(...T); this.ao.push(o.tondo ? 1 : .82 * (o.ao ?? 1)); this.tn.push(fu, s / S); for (let r = 0; r < R; r++) { const a = o0 + r, b = o0 + (r + 1) % R; if (g) this.idx.push(c, a, b); else this.idx.push(c, b, a); } }
+    return this;
+  }
+  /** anello chiuso a sezione tonda, per montature e orecchini */
+  anello(pts, r, G = 7) { const n = pts.length, base = this.pos.length / 3; for (let i = 0; i < n; i++) { const p = pts[i], T = norma(piu(pts[(i + 1) % n], pts[(i + n - 1) % n], -1)); let N = norma(croce(T, [0, .02, 1])); const B = croce(T, N); for (let k = 0; k < G; k++) { const a = k / G * 2 * PI, c = cos(a), s = sin(a), R = r * (typeof pts.k === 'function' ? pts.k(i / n) : 1), v = [0, 1, 2].map(j => N[j] * c + B[j] * s); this.pos.push(...piu(p, v, R)); this.nor.push(...v); this.uv.push(.9995, .9995); this.tg.push(0, 0, 0); this.ao.push(1); this.tn.push(.5, .5); } }
+    for (let i = 0; i < n; i++) for (let k = 0; k < G; k++) { const a = base + i * G + k, b = base + i * G + (k + 1) % G, c = base + (i + 1) % n * G + k, d = base + (i + 1) % n * G + (k + 1) % G; this.idx.push(a, b, d, a, d, c); } return this; }
+}
+
+const giro = (x, z) => atan2(abs(x), z + .012);
+/* attaccatura: altezza per ogni angolo, 0 = fronte, 1.57 = orecchio, 3.14 = nuca */
+const LINEE = {
+  uomo: [[0, .0640], [.45, .0645], [.70, .0580], [.84, .0380], [.96, .0190], [1.06, .0000], [1.13, -.0050], [1.27, -.0050], [1.36, .0190], [1.80, .0200], [2.02, -.0300], [2.5, -.0560], [3.15, -.0600]],
+  donna: [[0, .0660], [.30, .0600], [.58, .0420], [.80, .0140], [.96, -.0260], [1.06, -.0440], [1.2, -.0500], [3.15, -.0500]],
+  dietro: [[0, .0640], [.45, .0600], [.75, .0480], [.98, .0310], [1.16, .0160], [1.34, .0170], [1.75, .0200], [1.96, -.0200], [2.15, -.0800], [3.15, -.0900]],
+  legati: [[0, .0650], [.45, .0600], [.75, .0480], [.98, .0310], [1.12, .0080], [1.26, .0060], [1.38, .0180], [1.78, .0190], [2.0, -.0280], [2.5, -.0560], [3.15, -.0600]],
+};
+
+/** I capelli di P: { massa(x,y,z) distanza, c ciocche grandi, rasa(x,y,z) quanto è rasato }. corpoD: distanza dal corpo vestito, in unità della testa. */
+export function capelli(P, Tt, corpoD, leggero = false) {
+  const st = P.stile, o = P.taglio || {}, c = Object.assign(new Ciocche(P.id.length * 7 + P.id.charCodeAt(0)), { leggero }), L = (P.lung || .2) * .80 + .020, px = o.riga ?? 0, S = Tt.cranio, L0 = Tt.L, bassa = o.bassa || 0;
+  const base = LINEE[st === 'lunghi' ? (o.dietro ? 'dietro' : 'donna') : st === 'raccolti' ? 'legati' : 'uomo'], yh = (x, z) => { const a = giro(x, z); return spezzata(base, a) - bassa * passo(1.0, .5, a); };
+  const posa = (p, av, r) => { if (p[1] > -.115) return p; const s = av ? 1 : -1; let z = s * .32; for (let i = 0; i < 30; i++) { const d = corpoD(p[0], p[1], z); if (d < .002) break; z -= s * d * .9; if (z * s < -.12) return p; } const t = passo(-.115, -.165, p[1]), zz = z + s * r; return [p[0], p[1], mix(p[2], av ? max(p[2], zz) : min(p[2], zz), t)]; };
+  const superf = (x, y, z, lift = 0) => { const d = norma([x, y - .015, z + .012]); let r = .2; for (let i = 0; i < 24; i++) { const e = S.d(d[0] * r, .015 + d[1] * r, -.012 + d[2] * r); if (abs(e) < 2e-4) break; r -= e * .9; } r += lift; return [d[0] * r, .015 + d[1] * r, -.012 + d[2] * r]; };
+  const fronte = (x, z, da = 1.02, a = .80) => passo(da, a, giro(x, z));
+  /* guscio attorno al cranio, tagliato lungo la linea */
+  let intera = 0; const guscio = (th, linea, k = .007, fino = 1) => (x, y, z) => { const s = S.d(x, y, z); if (s > .05) return s - .024; const l = linea(x, z) - y; if (intera) return s - th(x, y, z) * (fino < 1 ? mix(fino, 1, passo(0, .040, -l)) : 1); return smax(smax(s - th(x, y, z) * (fino < 1 ? mix(fino, 1, passo(0, .040, -l)) : 1), l, k), -(s + .010), .002); };
+  const palle = (L, k) => { const F = new Forma(k); for (const [p, r] of L) F.palla(p, r); return F; };
+  let massa = null, spess = 1; const rasa = P.sfuma ? (x, y, z) => P.sfuma * passo(.058, .004, y) : null;
+
+  /* ---------- lunghi ---------- */
+  const lunghi = () => {
+    const vol = o.vol ?? 1, solco = (x, y, z) => 1 - .62 * exp(-(((x - px) / .0042) ** 2)) * passo(.035, .060, y) * passo(-.085, -.055, z), gobba = (x, y) => .0045 * exp(-(((abs(x - px) - .030) / .020) ** 2)) * passo(.05, .09, y);
+    massa = guscio((x, y, z) => (mix(.0135, .0165, passo(.0, .09, y)) * vol + gobba(x, y)) * solco(x, y, z), yh, .0060, o.dietro ? .22 : 1);
+    const onda = o.onda || 0, fr = o.freq || 34, nastro = (p0, xs, av, w, h, u, fa) => { // scende dritto da p0 e si posa davanti o dietro le spalle
+      const pts = [...p0], S0 = p0[p0.length - 1], le = L + (caso(u * 13) - .5) * (o.irr ?? .010), n = max(4, Math.ceil((le + S0[1]) / .030)); for (let k = 1; k <= n; k++) { const y = S0[1] - (le + S0[1]) * k / n, t = passo(-.07, -.17, y), W = onda * passo(-.02, -.16, y) * sin(-y * fr + fa); pts.push(posa([mix(S0[0], xs, t) + W * .010, y, S0[2] + W * .003], av, h + .003 + abs(W) * .001)); }
+      c.add(pts, w, h, { tip: o.tip ?? .55, da: o.da ?? .74, rad: .72, giro: 10, massa: 1.4, ab: .92, ar: 1, tn: u }); };
+    const x = .0865 * L0 + .003 * vol, av = o.avanti ?? 2;
+    for (const q of [1, -1]) {
+      if (!o.dietro) { nastro([[q * (x - .010), .030, .022], [q * (x - .003), -.020, .026], [q * (x + .000), -.062, .030]], q * (o.x0 ?? .078), av > 0, .0190 * vol, .0100, q > 0 ? .20 : .28, q > 0 ? .4 : 1.2); nastro([[q * (x - .008), .030, -.002], [q * (x - .001), -.026, .002], [q * (x + .002), -.070, .003]], q * (o.x1 ?? .098), av > 1, .0190 * vol, .0105, q > 0 ? .60 : .55, q > 0 ? 1.0 : 1.9); }
+      nastro(o.dietro ? [[q * (x - .010), .006, -.044], [q * (x - .006), -.036, -.046], [q * (x - .008), -.076, -.048]] : [[q * (x - .012), .030, -.028], [q * (x - .006), -.030, -.031], [q * (x - .006), -.076, -.034]], q * .086, false, o.dietro ? .0210 : .0250, .0120, q > 0 ? .40 : .75, 2 + q);
+    }
+    for (let i = 0; i < 4; i++) { const u = (i - 1.5) / 1.5, X = u * .056; nastro([[X, -.010, -.090 + u * u * .012], [X * 1.04, -.060, -.094 + u * u * .012]], X * 1.05, false, .0250, .0110, .35 + (i % 2) * .22, i * .9); }
+  };
+  const corti = (th, linea = yh, k) => { massa = guscio(th, linea, k); }, unisci = (F, k) => { const g = massa; massa = (x, y, z) => { const a = g(x, y, z), b = F.d(x, y, z); return smin(a, b, k); }; };
+  const alto = (a, b, y0 = .020, y1 = .085) => (x, y) => mix(a, b, passo(y0, y1, y)), smerli = (x, n, h, fa = 0) => -h * abs(sin(x * n + fa));
+
+  switch (st) {
+    case 'lunghi': lunghi(); break;
+    case 'raccolti': { // tirati indietro in una coda bassa, con due ciocche sul viso
+      massa = guscio((x, y, z) => .0105 * (1 - .60 * exp(-(((x - px) / .0040) ** 2)) * passo(.035, .060, y) * passo(-.085, -.055, z)), yh, .0060, .25); const co = o.coda ?? .26, F = new Forma(.016); F.ell([0, -.008, -.112], [.024, .022, .020]); unisci(F, .012);
+      for (let i = 0; i < 3; i++) { const u = i - 1, pts = [[u * .006, -.008, -.112], [u * .012, -.030, -.132]]; for (let k = 1; k <= 6; k++) { const y = -.030 - co * k / 6; pts.push(posa([u * .022 * passo(0, .5, k / 6) + sin(k * 1.0 + 1) * .005, y, -.134], false, .014)); } c.add(pts, .0190, .0120, { tip: .12, da: .45, rad: .6, giro: 10, massa: 1.4, ab: .92, ar: 1, tn: .3 + i * .2 }); }
+      for (const q of [1, -1]) c.add([superf(q * .5, .66, .60, .006), superf(q * .78, .30, .56, .010), [q * (.0880 * L0 + .004), -.012, .034], [q * (.0880 * L0 + .003), -.056, .032], [q * (.0830 * L0), -.094, .036]], .0068, .0046, { tip: .06, da: .35, giro: 8, massa: 1, ab: .92, ar: 1, tn: .5 }); break; }
+    case 'rasati': corti(() => .0032, yh, .003); break;
+    case 'divisi': { corti((x, y, z) => alto(.0040, .0160, .024, .070)(x, y) * (1 - .45 * exp(-(((x - px) / .0050) ** 2)) * passo(-.02, .03, z)), yh, .006); const F = new Forma(.022); for (const q of [1, -1]) F.ell([px + q * .036, .1000, .038], [.040, .0200, .042], .022, -.10, q * -.22); unisci(F, .016); break; }
+    case 'arruffati': { corti(alto(.0040, .0100, .030, .080), yh, .006); const B = []; for (let i = 0; i < 40; i++) { const y = 1 - (i + .5) / 40 * .86, r = sqrt(1 - y * y), a = i * 2.39996 + 1.1, p = superf(cos(a) * r, .015 + y, -.012 + sin(a) * r, .004), da = p[2] > .02; if (p[1] < (da ? .052 : .056)) continue; B.push([[p[0] + (caso(i) - .5) * .006, p[1], p[2]], mix(.0165, .0225, caso(i * 3 + 1))]); } for (const [x, y, r] of [[-.052, .056, .0165], [-.026, .058, .0170], [.002, .054, .0165], [.028, .059, .0170], [.053, .056, .0160]]) { const z = Tt.davanti(x, y); B.push([[x, y, z - .002], r]); } unisci(palle(B, .0060), .008); break; }
+    case 'ricciAlti': { corti(alto(.0030, .0080, .044, .080), yh, .003); const B = []; for (let i = 0; i < 34; i++) { const y = 1 - (i + .5) / 34 * .66, r = sqrt(1 - y * y), a = i * 2.39996 + .3, p = superf(cos(a) * r, .015 + y, -.012 + sin(a) * r, .005); if (p[1] < .064) continue; B.push([[p[0] + (caso(i) - .5) * .006, p[1], p[2]], mix(.0150, .0200, caso(i * 3 + 1))]); } for (const [x, y, r] of [[-.048, .064, .0145], [-.024, .060, .0155], [.001, .062, .0150], [.025, .059, .0155], [.049, .064, .0145]]) { const z = Tt.davanti(x, y); B.push([[x, y, z - .002], r]); } unisci(palle(B, .0055), .007); break; }
+    case 'frangia': corti(alto(.0085, .0230, .000, .080), (x, z) => { const a = yh(x, z), w = fronte(x, z), b = mix(.0230, .0600, passo(-.050, .052, x)) + smerli(x, 92, .0075, .9); return mix(a, min(a, b), w); }, .0080); { const F = new Forma(.02); F.ell([.004, .1030, .030], [.060, .0200, .056], .022, .05, .16); unisci(F, .020); } break;
+    case 'ciuffo': corti(alto(.0085, .0225, .000, .080), (x, z) => { const a = yh(x, z), w = fronte(x, z), b = .0360 + .0050 * exp(-(((x - .004) / .010) ** 2)) + smerli(x, 104, .0070, .35); return mix(a, min(a, b), w); }, .0080); break;
+    case 'pompadour': { corti(alto(.0055, .0130, .020, .075), yh, .006); const F = new Forma(.018); F.cap([.050, .0800, .046], [.014, .0980, .060], .0150, .0220).cap([.014, .0980, .060], [-.034, .1000, .058], .0220, .0250).cap([-.034, .1000, .058], [-.070, .0700, .044], .0250, .0150).ell([-.004, .1020, .008], [.068, .0190, .058], .026, .0, .08); unisci(F, .014); break; }
+    case 'tendina': corti((x, y, z) => alto(.0080, .0190, .005, .080)(x, y) * (1 - .40 * exp(-(((x - px) / .0050) ** 2)) * passo(-.02, .03, z)), (x, z) => { const a = yh(x, z), w = fronte(x, z, 1.06, .86), u = abs(x - px), b = .0700 - .0440 * passo(.000, .046, u) + .0060 * passo(.046, .062, u); return mix(a, min(a, b), w); }, .0085); break;
+  }
+  /* barba piena: un guscio sottile sulla mascella, con il buco per la bocca */
+  let barba = null; if (P.barba === 'piena') { const { Yb } = Tt, orlo = [[0, Yb + .0190], [.24, Yb + .0165], [.44, Yb + .0060], [.64, Yb + .0080], [.84, Yb + .0240], [1.0, Yb + .0440], [1.12, Yb + .0640], [1.30, Yb + .0640], [1.42, Yb + .0300], [1.62, Yb - .010], [3.2, Yb - .010]]; barba = (x, y, z) => { const s = S.d(x, y, z); return s > .04 ? s : smax(smax(s - .0042, y - spezzata(orlo, giro(x, z)), .004), -(s + .007), .002); }; }
+  const liscia = (x, y, z) => { intera = 1; const d = massa(x, y, z); intera = 0; return d; }; // la stessa massa senza taglio: dà normali pulite fino all'orlo
+  return { massa, liscia, barba, c, rasa, px, lungo: st === 'lunghi', spess };
+}
+
+/** Montatura e aste degli occhiali. */
+export function occhiali(P, Tt) {
+  const k = P.occhiali, c = new Ciocche(3), larg = k.w || .0265, alt = k.h || .0230, cx = k.cx || Tt.ex + .0005, cy = Tt.ey + (k.cy ?? 0), r = k.r || .0030, e = k.e || 3.4, za = Tt.davanti(cx, cy) + .0095, piano = x => za + .0050 - x * x * 3.2;
+  for (const q of [1, -1]) { const pts = []; for (let i = 0; i < 44; i++) { const a = i / 44 * 2 * PI, ca = cos(a), sa = sin(a), R = Math.pow(Math.pow(abs(ca), e) + Math.pow(abs(sa), e), -1 / e); let x = ca * R * larg, y = sa * R * alt; const fu = x / larg; y += alt * (k.gatto || 0) * passo(.0, 1, fu) * passo(-.6, .8, sa); x *= 1 - (k.sotto ?? .08) * passo(.35, -1, sa); const X0 = cx + x; pts.push([q * X0, cy + y, piano(X0)]); } if (q < 0) pts.reverse(); pts.k = u => { const a = (q > 0 ? u : 1 - u) * 2 * PI; return 1 + (k.sopra ?? .2) * passo(-.1, .8, sin(a)); }; c.anello(pts, r, 9); }
+  const xi = cx - larg * .93, xo = cx + larg * 1.0, yb = cy + alt * .34; c.add([[-xi, yb, piano(xi)], [-xi * .4, yb + .0022, piano(0) + .0010], [xi * .4, yb + .0022, piano(0) + .0010], [xi, yb, piano(xi)]], r * 1.05, r * 1.05, { tondo: 1, tip: 1, rad: 1, seg: 8, nf: () => [0, 0, 1] });
+  const ox = Tt.ax0 + .0035; for (const q of [1, -1]) c.add([[q * xo, yb + .002, piano(xo)], [q * (xo + .0030), yb + .002, piano(xo) - .007], [q * mix(xo + .004, ox, .6), yb + .002, .034], [q * ox, yb + .002, .004], [q * (ox + .002), yb - .004, -.022]], r * 1.25, r * .9, { tondo: 1, tip: .8, rad: 1, seg: 10, nf: () => [q, 0, 0] });
+  return c;
+}

@@ -1,12 +1,13 @@
 // Il torneo online, senza schermo: chi è iscritto, chi c'è, i risultati. Non esiste "il telefono che tiene i conti":
 // ogni iscrizione e ogni risultato è un fatto scritto che resta sui server e che tutti i telefoni si ripassano; ognuno ricostruisce da solo lo stesso torneo.
+import { stilePulito } from './accessori.js';
 import * as Tor from './torneo.js';
 import { canale, Archivio, uid } from './rete.js';
 const ora = () => Date.now(), CHIAVE = /^(T|[gx]\/[a-z0-9]{1,12}|r\/\d{1,3}\/\d{1,3})$/, DURA = 10 * 36e5;
 export const ASSENZA = 90000; // dopo quanto, a chi manca, si dà partita persa
 /* fra due risultati dello stesso incontro: quello giocato batte quello a tavolino, poi vale chi ha creato l'incontro, poi il primo scritto. Così tutti scelgono lo stesso */
 const meglio = (k, x, o) => { if (k[0] !== 'r') return 0; const a = x.v, b = o.v; if (!a || !b) return a ? 1 : b ? -1 : 0; if (a.t !== b.t) return 0; const c = (a.w ? 1 : 0) - (b.w ? 1 : 0) || (a.l | 0) - (b.l | 0) || x.q - o.q || (String(x.b) < String(o.b) ? -1 : String(x.b) > String(o.b) ? 1 : 0); return c < 0 ? 1 : -1; };
-const pulito = (g, id) => ({ id: String(id ?? g.id).slice(0, 12), nome: String(g.nome || 'Amico').slice(0, 14), pg: String(g.pg || 'sdif').slice(0, 14), ab: g.ab ? 1 : 0, ...(g.bot ? { bot: 1 } : {}) });
+const pulito = (g, id) => ({ id: String(id ?? g.id).slice(0, 12), nome: String(g.nome || 'Amico').slice(0, 14), pg: String(g.pg || 'sdif').slice(0, 14), ab: stilePulito(g.ab), ...(g.bot ? { bot: 1 } : {}) });
 
 export class Salone {
   /** su: { cambia(), msg(k, d, da), fuori() } */

@@ -29,6 +29,12 @@ I numeri del giocatore 2 sono quelli del tastierino. Funzionano anche i controll
 
 La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, più in fretta quando si è messi male, e resta da un round all'altro.
 
+## Storia, monete e negozio
+
+La storia, "La coppa scomparsa", ha dodici capitoli con tre stelle l'uno. Finirla sblocca la statua d'oro.
+
+Le monete si guadagnano giocando: di più vincendo, alzando la difficoltà e parando bene, e ogni stella nuova della storia ne vale 40. Nel negozio si comprano vestiti e accessori che poi possono usare tutti i venticinque; si vedono anche nelle sfide online. Non cambiano la forza di nessuno. Monete, acquisti e stelle restano sul dispositivo.
+
 ## Dove si cambiano le cose
 
 - `js/personaggi.js`: aspetto, altezza, fisico, viso, capelli e abiti
@@ -36,6 +42,8 @@ La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, pi�
 - `js/mosse.js`: mosse, stili, combo (`COMBO`), tempi e danni delle mosse speciali, battute; `POT` regola la potenza di ognuno
 - `js/scene.js`: le mosse speciali di ognuno, scena per scena; `js/furie.js` è il motore che le fa girare
 - `js/arene.js`: le sei arene
+- `js/storia.js`: i capitoli, le battute e le stelle
+- `js/accessori.js`: vestiti e accessori con i prezzi; `js/negozio.js` è la schermata
 - `js/testi.js`: rivali e finali del torneo
 - `js/anim.js`: guardie e animazioni scritte a mano
 - `js/clip.js`: colpi, cadute e rialzate presi da persone vere; si rigenera con gli script in `attrezzi/`

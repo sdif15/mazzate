@@ -1,6 +1,7 @@
 // Testa, capelli e occhiali in stile cartone. Unità in metri per una testa di scala 1, origine al centro della testa, viso verso +z.
 // Forme piene e pulite: la testa è un uovo morbido, i capelli sono una massa unica con il bordo netto, più qualche ciocca grande.
 import { Forma, smin, smax, mix, clamp, passo } from './forma.js';
+import { TAGLIA } from './accessori.js';
 const { abs, sin, cos, exp, hypot, atan2, sqrt, min, max, PI } = Math;
 const caso = i => { const x = sin(i * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const norma = v => { const l = hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; }, croce = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], piu = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k], punto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -117,7 +118,7 @@ export function capelli(P, Tt, corpoD, leggero = false) {
     case 'pompadour': { corti(alto(.0055, .0130, .020, .075), yh, .006); const F = new Forma(.018); F.cap([.050, .0800, .046], [.014, .0980, .060], .0150, .0220).cap([.014, .0980, .060], [-.034, .1000, .058], .0220, .0250).cap([-.034, .1000, .058], [-.070, .0700, .044], .0250, .0150).ell([-.004, .1020, .008], [.068, .0190, .058], .026, .0, .08); unisci(F, .014); break; }
     case 'tendina': corti((x, y, z) => alto(.0080, .0190, .005, .080)(x, y) * (1 - .40 * exp(-(((x - px) / .0050) ** 2)) * passo(-.02, .03, z)), (x, z) => { const a = yh(x, z), w = fronte(x, z, 1.06, .86), u = abs(x - px), b = .0700 - .0440 * passo(.000, .046, u) + .0060 * passo(.046, .062, u); return mix(a, min(a, b), w); }, .0085); break;
   }
-  if (P.cappello) { const g = massa, pc = P.cappello === 'casco' ? .046 : .050; massa = (x, y, z) => smax(g(x, y, z), y - pc - z * .10, .006); } // sotto un cappello i capelli finiscono all'orlo
+  if (P.cappello) { const g = massa, pc = TAGLIA[P.cappello] || .05; massa = (x, y, z) => smax(g(x, y, z), y - pc - z * .10, .006); } // sotto un cappello i capelli finiscono all'orlo
   /* barba piena: un guscio sottile sulla mascella, con il buco per la bocca */
   let barba = null; if (P.barba === 'piena') { const { Yb } = Tt, orlo = [[0, Yb + .0190], [.24, Yb + .0165], [.44, Yb + .0060], [.64, Yb + .0080], [.84, Yb + .0240], [1.0, Yb + .0440], [1.12, Yb + .0640], [1.30, Yb + .0640], [1.42, Yb + .0300], [1.62, Yb - .010], [3.2, Yb - .010]]; barba = (x, y, z) => { const s = S.d(x, y, z); return s > .04 ? s : smax(smax(s - .0042, y - spezzata(orlo, giro(x, z)), .004), -(s + .007), .002); }; }
   const liscia = (x, y, z) => { intera = 1; const d = massa(x, y, z); intera = 0; return d; }; // la stessa massa senza taglio: dà normali pulite fino all'orlo

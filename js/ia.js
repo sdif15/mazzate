@@ -15,7 +15,7 @@ export class Cervello {
   /** restituisce i tasti (relativi: avanti/indietro) per questo fotogramma */
   pensa(S, io) { const b = this.scelta(S, io); return b & I.IN && !(this.perf > 0) ? b | I.NP : b; }
   scelta(S, io) {
-    const p = S.p[io], q = S.p[1 - io], [rit, para, pun, combo, attacca, rompe] = this.L, dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz); if (S.fase !== 'lotta') { this.coda = []; return 0; }
+    const p = S.p[io], q = S.p[1 - io]; if (this.vf && !(q.st === 'm' && MOSSE[q.mv]?.furia)) this.vf = 0; const [rit, para, pun, combo, attacca, rompe] = this.L, dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz); if (S.fase !== 'lotta') { this.coda = []; return 0; }
     if (this.mac && this.mac.length) { const [id, t] = this.mac[0]; if (p.st === 'm' && p.mv === id) { const m = MOSSE[id]; if (p.t >= m.s - 2 && (p.hit || this.liv < 2 || r() < .2)) { this.mac.shift(); this.coda = [[2, (t.length > 1 ? I.GIU : 0) | TA[t.slice(-1)]], [2, 0]]; } } else if (p.st !== 'm' && !this.coda.length) this.mac = null; }
     if (this.coda.length) { const c = this.coda[0], b = c[1]; if (--c[0] <= 0) this.coda.shift(); return b; }
     if (p.st === 'sp') { if (p.t === 6) this.dec = r() < rompe ? 7 + Math.floor(r() * 9) : -1; if (p.t === this.dec) return I.P1; return 0; }
@@ -25,7 +25,10 @@ export class Cervello {
     // con la barra piena la mossa speciale arriva davvero: più il livello è alto, meno aspetta il momento sbagliato
     if (carico) this.pieno = (this.pieno || 0) + 1; else this.pieno = 0;
     // attacco in arrivo
-    if (q.st === 'm') { const m = MOSSE[q.mv]; if (m) { const nuovo = this.mu !== q.mv + (S.f - q.t); if (q.t >= rit * .55 && q.t < m.s + m.a && nuovo) { this.mu = q.mv + (S.f - q.t); this.guar = 0; const vicino = d < (m.px ? 6 : m.c + (m.f || 0) + .5); if (vicino) { const x = r(); if (m.lv === 'p') { if (x < para * .7) this.coda = [[14, I.GIU]]; } else if (x < para) { this.guar = m.lv === 'b' ? 2 : 1; this.perf = this.liv > 0 && r() < [0, .04, .08, .14, .22][this.liv] ? m.s - 3 - Math.floor(r() * 3) : -1; if (lib && !m.om && this.liv > 0 && r() < .16 + .04 * this.liv && m.s - q.t > 5) { this.coda = [[3, r() < .5 ? I.SU : I.GIU], [10, 0]]; this.guar = 0; } else if (lib && this.contro.length && m.lv !== 'b' && r() < .05 + .05 * this.liv && m.s - q.t > 4) { this.esegui(this.contro[0]); return this.scelta(S, io); } } } }
+    if (q.st === 'm' && MOSSE[q.mv]?.furia) { // mossa speciale in arrivo: parry a tempo, parata semplice, oppure la prende
+      const m = MOSSE[q.mv]; if (!this.vf) { this.vf = 1; const x = r(), pp = [.05, .16, .32, .50, .68][this.liv]; this.par = x < pp ? 2 : x < pp + (1 - pp) * [.25, .40, .55, .65, .75][this.liv] ? 1 : 0; this.quando = m.s - 3 - Math.floor(r() * 5); }
+      if (this.par === 2 && q.t >= this.quando && lib) { this.par = 3; return I.PY; } if (this.par === 1 && q.t < m.s + m.a + 2) return I.IN | I.NP; if (this.par >= 2) return 0; }
+    else if (q.st === 'm') { const m = MOSSE[q.mv]; if (m) { const nuovo = this.mu !== q.mv + (S.f - q.t); if (q.t >= rit * .55 && q.t < m.s + m.a && nuovo) { this.mu = q.mv + (S.f - q.t); this.guar = 0; const vicino = d < (m.px ? 6 : m.c + (m.f || 0) + .5); if (vicino) { const x = r(); if (m.lv === 'p') { if (x < para * .7) this.coda = [[14, I.GIU]]; } else if (x < para) { this.guar = m.lv === 'b' ? 2 : 1; this.perf = this.liv > 0 && r() < [0, .04, .08, .14, .22][this.liv] ? m.s - 3 - Math.floor(r() * 3) : -1; if (lib && !m.om && this.liv > 0 && r() < .16 + .04 * this.liv && m.s - q.t > 5) { this.coda = [[3, r() < .5 ? I.SU : I.GIU], [10, 0]]; this.guar = 0; } else if (lib && this.contro.length && m.lv !== 'b' && r() < .05 + .05 * this.liv && m.s - q.t > 4) { this.esegui(this.contro[0]); return this.scelta(S, io); } } } }
       if (this.guar && this.perf > q.t + 1 && (p.inp & I.IN) === 0) return 0; // aspetta l'ultimo istante per la parata perfetta
       if (this.guar && q.t < m.s + m.a + 2) return (this.guar === 2 ? I.GIU | I.IN : I.IN) | (this.perf > 0 ? 0 : I.NP);
       // punizione: l'altro è scoperto

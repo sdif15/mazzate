@@ -2,9 +2,9 @@
 // su ogni dispositivo (solo + - * / e radice quadrata), così la sfida online resta allineata.
 import { MOSSE, elenco } from './mosse.js';
 
-export const I = { AV: 1, IN: 2, GIU: 4, SU: 8, P1: 16, P2: 32, C1: 64, C2: 128, PR: 256, ST: 512, FU: 1024, NP: 8192 }; // NP: parata normale, mai perfetta (la usa solo il computer)
-const BOTT = 16 | 32 | 64 | 128 | 256 | 512 | 1024;
-export const VITA = 170, MURO = 5.6, FPS = 60, CARICA = 1000, RABBIA = .30, PERFETTA = 7;
+export const I = { AV: 1, IN: 2, GIU: 4, SU: 8, P1: 16, P2: 32, C1: 64, C2: 128, PR: 256, ST: 512, FU: 1024, NP: 8192, PY: 16384 }; // NP: parata normale, mai perfetta (la usa solo il computer) · PY: parry, a tempo
+export const TUTTI = 32767; const BOTT = 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 16384;
+export const VITA = 170, MURO = 5.6, FPS = 60, CARICA = 1000, RABBIA = .30, PERFETTA = 7, PARRY = [9, 15], PARRYF = 32; // parry: finestra buona per i colpi normali e per la mossa speciale, e quanto resta scoperto chi sbaglia tempo
 /* Carica della Furia: cresce colpendo, incassando e parando. Chi è messo male la riempie più in fretta, così può ribaltare lo scontro. */
 const carica = (p, n) => { p.ca = min(CARICA, p.ca + floor(p.hp <= VITA * RABBIA ? n * 1.5 : n)); };
 export const pronta = p => p.ca >= CARICA && p.hp > 0;
@@ -45,7 +45,8 @@ function avvia(p, id, S) { p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''
 /* prova a usare il comando in memoria; true se parte qualcosa */
 function agisci(p, S) {
   if (p.ba > 9 || !p.b) return false; const b = p.b, d = p.bd; let id = '';
-  if (b & I.FU) { if (!pronta(p)) return false; id = 'furia_' + p.id; p.ca = 0; avvia(p, id, S); S.hs = 20; S.ev.push(['accende', S.p.indexOf(p)]); return true; }
+  if (b & I.PY) { va(p, 'py'); p.b = 0; p.ba = 99; S.ev.push(['parry', S.p.indexOf(p)]); return true; }
+  if (b & I.FU) { if (!pronta(p)) return false; id = 'furia_' + p.id; p.ca = 0; avvia(p, id, S); S.hs = 24; S.ev.push(['accende', S.p.indexOf(p)]); return true; }
   else if (b & I.PR || (b & (I.P1 | I.C1)) === (I.P1 | I.C1) || (b & (I.P2 | I.C2)) === (I.P2 | I.C2)) id = d & I.AV || d & I.IN ? 'presa2' : 'presa1';
   else if (b & I.ST || (b & (I.P1 | I.P2)) === (I.P1 | I.P2)) id = trova(p, 'S', d);
   else if (b & I.P1) id = trova(p, '1', d); else if (b & I.P2) id = trova(p, '2', d); else if (b & I.C1) id = trova(p, '3', d); else if (b & I.C2) id = trova(p, '4', d);
@@ -89,6 +90,7 @@ function passo(p, q, S) {
       if (m.nx && p.t >= m.s - 6 && p.t <= m.s + m.a + 14 && p.ba < 8 && p.b) { const k = p.b & I.P1 ? '1' : p.b & I.P2 ? '2' : p.b & I.C1 ? '3' : p.b & I.C2 ? '4' : p.b & I.ST ? 'S' : ''; const dd = p.bd & I.GIU ? 'g' + k : k; const n = m.nx[dd] || m.nx[k]; if (n) { p.seg = n; p.b = 0; p.ba = 99; } }
       if (p.seg && p.t >= m.s + m.a + (m.ca ?? 3)) { avvia(p, p.seg, S); return; }
       if (p.t >= m.s + m.a + m.r) { const bassa = m.gf; va(p, bassa && i & I.GIU ? 'g' : 'f'); if (libero(p) && p.ba < 9) agisci(p, S); } break; }
+    case 'py': if (p.t >= PARRYF) { va(p, i & I.GIU ? 'g' : 'f'); agisci(p, S); } break;
     case 'pa': case 'pb': if (p.t >= p.stun) { va(p, i & I.GIU ? 'g' : 'f'); agisci(p, S); } break;
     case 'h': if (p.t >= p.stun) { va(p, i & I.GIU ? 'g' : 'f'); fineCombo(p); agisci(p, S); } break;
     case 'cr': if (p.t >= 74) { va(p, 'te'); p.t = 6; } break;
@@ -105,7 +107,7 @@ const dist = (p, q) => { const a = q.x - p.x, b = q.z - p.z; return sqrt(a * a +
 const fineCombo = p => { p.cj = 0; p.cn = 0; p.cd = 0; p.scr = 0; p.wal = 0; p.gh = 0; };
 
 function guarda(p, q) {
-  const segue = libero(p) || p.st === 'sl' || p.st === 'sw' || p.st === 'sa' || p.st === 'si' || p.st === 'co' || p.st === 'pa' || p.st === 'pb' || p.st === 'in' || p.st === 'ri' || p.st === 'te' && p.t > 14 || p.st === 'vi' || p.st === 'li';
+  const segue = libero(p) || p.st === 'sl' || p.st === 'sw' || p.st === 'sa' || p.st === 'si' || p.st === 'co' || p.st === 'pa' || p.st === 'pb' || p.st === 'py' || p.st === 'in' || p.st === 'ri' || p.st === 'te' && p.t > 14 || p.st === 'vi' || p.st === 'li';
   let k = segue ? 1 : 0; if (p.st === 'm') { const m = MOSSE[p.mv]; if (m) k = m.om ? (p.t <= m.s ? 1 : 0) : p.t <= m.s * .45 ? 1 : 0; } if (!k) return;
   const a = q.x - p.x, b = q.z - p.z, n = sqrt(a * a + b * b); if (n > .05) { p.fx = a / n; p.fz = b / n; }
 }
@@ -114,7 +116,7 @@ function guarda(p, q) {
 const spingi = (d, a, m) => { d.kx = a.fx * m * .18; d.kz = a.fz * m * .18; };
 
 function puoParare(d, lv) {
-  const giu = !!(d.inp & I.GIU);
+  const giu = !!(d.inp & I.GIU); if (d.st === 'py') return d.t <= PARRY[1] ? (lv === 'b' ? 'pb' : 'pa') : '';
   if (d.st === 'pa' || d.st === 'pb') { const g = giu; return lv === 'b' ? (g || d.aiuto ? 'pb' : '') : lv === 'm' ? (g ? '' : 'pa') : g ? 'pb' : 'pa'; }
   if (d.st === 'g') return lv === 'b' || lv === 's' ? 'pb' : '';
   if (d.st === 'f' || d.st === 'i') { if (d.st === 'f' && d.t < 6 && !(d.inp & I.IN)) return d.aiuto ? (lv === 'b' ? 'pb' : 'pa') : ''; return lv === 'b' ? (d.aiuto ? 'pb' : '') : 'pa'; }
@@ -133,7 +135,7 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
   const dm = d.st === 'm' ? MOSSE[d.mv] : null;
   if (d.st === 'te') { if (!m.te || d.gh || d.t < 2) return; a.hit = 1; d.gh = 1; danno(d, a, max(3, floor(m.d * .5)), S); d.t = min(d.t, 6); S.ev.push(['colpo', id, 'leggero', m.d * .5, 0, ia, .15]); S.hs = 4; return; }
   if (m.lv === 'p') { // presa
-    if (!(libero(d) && d.st !== 'g' || d.st === 'm' && !dm.sa && d.t < dm.s || d.st === 'sl' || d.st === 'sw') || d.y > 0) return; a.hit = 1; const D = m.D;
+    if (!(libero(d) && d.st !== 'g' || d.st === 'm' && !dm.sa && d.t < dm.s || d.st === 'sl' || d.st === 'sw' || d.st === 'py') || d.y > 0) return; a.hit = 1; const D = m.D;
     a.st = 'pr'; a.t = 0; d.st = 'sp'; d.t = 0; d.mv = a.mv; d.b = 0; d.ba = 99; d.hit = 0; d.fx = -a.fx; d.fz = -a.fz; a.seg = ''; S.ev.push(['afferra', ia]); return; }
   if (d.st === 'v') { if (d.y > 1.45 || m.lv === 'b' && d.y > .5 && !m.te) return; }
   else {
@@ -141,8 +143,8 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
     if (dm && dm.cm && d.t >= dm.cm[0] && d.t <= dm.cm[1] && m.lv !== 'b' && !m.furia) { a.hit = 2; S.ev.push(['contro', id, ia]); S.hs = 14; a.st = 'cr'; a.t = 0; a.mv = ''; a.hk = 'M'; danno(a, d, dm.d, S); a.cn = 1; a.cd = dm.d; d.t = dm.cm[1] + 1; spingi(a, d, .15); return; }
     const g = m.lv === 'x' ? '' : puoParare(d, m.lv);
     // parata perfetta: la guardia si è alzata all'ultimo istante. Chi attacca resta scoperto e chi para si carica
-    if (g && d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= PERFETTA && !m.px) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; d.st = g; d.t = 0; d.mv = ''; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 18 : 13; S.ev.push(['perfetta', id, ia]); return; }
-    if (g) { a.hit = 2; carica(d, m.furia ? 120 : 26 + m.d); carica(a, 10); const resto = m.s + m.a + m.r - t; d.st = g; d.t = 0; d.mv = ''; d.stun = max(9, resto + m.bl); spingi(d, a, m.pb ?? .28); S.hs = m.furia ? 10 : m.d > 18 ? 6 : 4; if (m.furia || m.chip) { const c = max(1, floor(m.d * .12)); if (d.hp > c) d.hp -= c; } S.ev.push(['parata', id, g, m.d, ia]); return; }
+    if (g && !m.px && (d.st === 'py' ? d.t <= PARRY[m.furia ? 1 : 0] : d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= (m.furia ? 12 : PERFETTA))) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = m.furia ? 54 : 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; d.st = g; d.t = 0; d.mv = ''; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 24 : 13; S.ev.push(['perfetta', id, ia, m.furia ? 1 : 0]); return; }
+    if (g) { a.hit = 2; carica(d, m.furia ? 120 : 26 + m.d); carica(a, 10); const resto = m.s + m.a + m.r - t; d.st = g; d.t = 0; d.mv = ''; d.stun = max(9, resto + m.bl); spingi(d, a, m.pb ?? .28); S.hs = m.furia ? 10 : m.d > 18 ? 6 : 4; if (m.furia || m.chip) { const c = m.furia ? floor(m.furia.dn.reduce((t, x) => t + x[1], 0) * .25) : max(1, floor(m.d * .12)); d.hp = max(min(d.hp, 1), d.hp - c); } S.ev.push(['parata', id, g, m.d, ia]); return; }
     if (d.arm > 0 && dm && d.t < dm.s + dm.a && m.lv !== 'b') { a.hit = 1; d.arm--; danno(d, a, floor(m.d * .6), S); S.hs = 8; S.ev.push(['corazza', id, ia]); if (d.hp > 0) return; }
   }
   // a segno

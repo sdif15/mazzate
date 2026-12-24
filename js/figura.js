@@ -56,6 +56,7 @@ export class Figura {
       case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(t, m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
         if (t > m.s - 5 && t < m.s + m.a + 3) { viso = 'urlo'; this.ossaScia = ARTO[m.an]; } if (!m.cm && !m.moto && avv) this.mira(o, m, t, avv); break; }
       case 'pa': an('m', 'parataA', t / max(12, p.stun), 2); break; case 'pb': an('m', 'parataB', t / max(12, p.stun), 2); break;
+      case 'py': an('m', 'parataA', t < 5 ? .05 + t * .03 : .25 + (t - 5) * .02, 2); viso = 'urlo'; break;
       case 'h': an('m', { A: 'colpitoA', M: 'colpitoM', B: 'colpitoB', F: 'barcolla' }[p.hk] || 'colpitoA', t / max(p.stun, 18), 2); k += p.cn; viso = 'dolore'; break;
       case 'cr': an('m', 'crolla', t / 74, 3); viso = 'dolore'; this.prono = true; break;
       case 'v': viso = 'dolore'; this.prono = false; if (p.hk === 'S') an('m', 'avvita', min(1, t / 36), 3); else if (p.hk === 'J') { an('m', 'colpitoV', min(1, t / 26), 2); k += p.cj; } else if (p.hk === 'K') { an('m', 'vola', min(1, .25 + t / 40), 3); k += p.cj; } else an('m', 'vola', clamp((.104 - p.vy) / .22, 0, 1), 4); if (this.primaV !== 'v') this.daPiedi = true; else if (t < this.tV) this.daPiedi = false; this.tV = t; giuPer = p.vy < .02 || p.hk !== 'L' ? 1 - liscio(clamp((p.y - .02) / .85, 0, 1)) : 0; if (this.daPiedi && p.hk === 'K') giuPer *= liscio(clamp((t - 2) / 15, 0, 1)); break; // chi parte da in piedi non si affloscia di colpo
@@ -65,7 +66,7 @@ export class Figura {
       case 'pr': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.chi, t / m.D, 4); viso = t / m.D > .3 && t / m.D < .65 ? 'urlo' : 'deciso'; break; }
       case 'sp': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.sub, t / m.D, 4); viso = 'stupore'; if (t > m.D * .5) viso = 'dolore'; this.prono = false; break; }
       case 'li': an('m', 'liberaA', t / 26, 3); break;
-      case 'su': case 'ss': if (fur) { const r = fur.posa(p.st === 'su' ? 'A' : 'D', t); an(r.tipo, r.nome, r.u, r.n || 5); k += r.k || ''; viso = r.viso || (p.st === 'su' ? 'deciso' : 'dolore'); y = r.y || 0; } this.prono = false; break;
+      case 'su': case 'ss': if (fur) { const r = fur.posa(p.st === 'su' ? 'A' : 'D', t); an(r.tipo, r.nome, r.u, r.n || 5); k += r.k || ''; viso = r.viso || (p.st === 'su' ? 'deciso' : 'dolore'); y = r.y || 0; if (r.giu) giuPer = r.giu; } this.prono = false; break;
       case 'vi': an('m', L.vince, min(1, t / 105), 10); viso = t > 24 ? (L.vince === 'braccia' || L.vince === 'punta' ? 'furbo' : L.vince === 'ops' ? 'stupore' : 'sorriso') : 'calmo'; break;
       case 'in': an('m', this.entrata(), min(1, max(0, t - 6) / 95), 10); viso = 'furbo'; break;
       default: ferma(g, this.tempo, o);

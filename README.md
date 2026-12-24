@@ -17,8 +17,9 @@ Quando cambi un file, aumenta `VERSIONE` in cima a `sw.js`: i telefoni si aggior
 |---|---|---|---|
 | Movimento | leva | W A S D | frecce |
 | Pugno rapido / forte | giallo / rosso | U / I | 4 / 5 |
-| Calcio rapido / forte | blu / verde | J / K | 1 / 2 |
+| Calcio basso / alto | blu / verde | J / K | 1 / 2 |
 | Mossa firmata | i due pugni insieme (un dito in mezzo) | U + I, oppure L | 4 + 5, oppure 3 |
+| Parry (solo contro la mossa speciale) | tasto PARRY al posto della Furia, appena parte | H | 7 |
 | Presa | pugno e calcio insieme (un dito in mezzo) | U + J, oppure O | 4 + 1, oppure 6 |
 | Furia | tasto rosso, appare a barra piena | P o spazio | 0 |
 | Parata | tieni indietro; giù e indietro per i colpi bassi | | |
@@ -44,7 +45,7 @@ La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, pi�
 
 I due telefoni si trovano con un codice di quattro lettere attraverso due server MQTT pubblici, poi si collegano direttamente (WebRTC). Se il collegamento diretto non riesce, la partita passa dal server.
 
-I codici che cominciano per T sono tornei: da 3 a 16 persone, all'italiana (3 punti a vittoria, poi differenza round, scontri diretti e round vinti; spareggio se i primi sono pari in tutto) o a eliminazione diretta. Tiene i conti il telefono di chi organizza; se esce, prosegue un altro. Chi manca per un minuto perde a tavolino. Chi aspetta può guardare gli incontri in corso.
+I codici che cominciano per T sono tornei: da 2 a 16 persone, all'italiana o a eliminazione diretta; se si è dispari entra un bot. Si entra col codice o col link d'invito (`#CODICE`). I dati del torneo stanno su tutti i telefoni (`js/salone.js`): se chi l'ha creato esce o il telefono si blocca, si continua lo stesso. Chi manca per 90 secondi perde a tavolino lo scontro.
 
 ## Crediti
 

@@ -20,36 +20,36 @@ const T = {
   spa: ['Spallata', { an: 'spallata', s: 18, a: 4, r: 26, lv: 'm', d: 24, c: .82, f: 1.15, bl: -10, hk: 'v' }],
   tes: ['Testata', { an: 'testata', s: 13, a: 3, r: 26, lv: 'm', d: 20, c: .86, f: .40, bl: -11, ht: 5, hk: 's' }],
   ven: ['Rovescio', { an: 'ventaglio', s: 14, a: 3, r: 19, lv: 'a', d: 12, c: 1.02, f: .20, bl: -2, ht: 7, om: 1 }],
-  fro: ['Calcio frontale', { an: 'frontale', s: 14, a: 3, r: 21, lv: 'm', d: 14, c: 1.18, f: .20, bl: -7, ht: 4, ch: 's' }],
-  froD: ['Calcio a spinta', { an: 'frontaleD', s: 16, a: 3, r: 25, lv: 'm', d: 21, c: 1.22, f: .45, bl: -10, hk: 'v' }],
-  med: ['Calcio al fianco', { an: 'medio', s: 15, a: 3, r: 23, lv: 'm', d: 17, c: 1.12, f: .25, bl: -8, ht: 5, ch: 's', om: 1 }],
-  alt: ['Calcio alto', { an: 'alto', s: 14, a: 3, r: 22, lv: 'a', d: 20, c: 1.06, f: .20, bl: -6, ht: 8, ch: 'l', av: 1 }],
-  bas: ['Calcio alla coscia', { an: 'basso', s: 16, a: 3, r: 22, lv: 'b', d: 10, c: 1.06, f: .20, bl: -13, ht: -1 }],
+  fro: ['Calcio frontale', { an: 'frontale', s: 14, a: 3, r: 21, lv: 'm', d: 11, c: 1.18, f: .20, bl: -9, ht: 4, ch: 's' }],
+  froD: ['Calcio a spinta', { an: 'frontaleD', s: 17, a: 3, r: 25, lv: 'm', d: 17, c: 1.22, f: .45, bl: -13, hk: 'v' }],
+  med: ['Calcio al fianco', { an: 'medio', s: 16, a: 3, r: 23, lv: 'm', d: 13, c: 1.12, f: .25, bl: -11, ht: 5, ch: 's', om: 1 }],
+  alt: ['Calcio alto', { an: 'alto', s: 15, a: 3, r: 22, lv: 'a', d: 15, c: 1.06, f: .20, bl: -10, ht: 8, ch: 's', av: 1 }],
+  bas: ['Calcio alla coscia', { an: 'basso', s: 16, a: 3, r: 22, lv: 'b', d: 9, c: 1.06, f: .20, bl: -13, ht: -1 }],
   sti: ['Calcio allo stinco', { an: 'stinco', s: 14, a: 3, r: 21, lv: 'b', d: 7, c: 1.10, f: .15, bl: -12, ht: 1 }],
-  spz: ['Spazzata', { an: 'spazzata', s: 21, a: 3, r: 31, lv: 'b', d: 17, c: 1.02, f: .35, bl: -24, hk: 'k', gi: 1, gf: 1, te: 1 }],
-  gin: ['Ginocchiata', { an: 'ginocchio', s: 14, a: 3, r: 23, lv: 'm', d: 17, c: .82, f: .50, bl: -8, ht: 5, ch: 'c' }],
-  tal: ['Calcio ad ascia', { an: 'tallone', s: 20, a: 4, r: 24, lv: 'm', d: 21, c: 1.02, f: .45, bl: -5, hk: 'k', te: 1 }],
-  lat: ['Calcio laterale', { an: 'laterale', s: 16, a: 3, r: 25, lv: 'm', d: 19, c: 1.22, f: .35, bl: -8, ht: 5, hk: 's', ch: 'v' }],
-  die: ['Calcio girato', { an: 'dietro', s: 19, a: 3, r: 27, lv: 'm', d: 25, c: 1.26, f: .35, bl: -12, hk: 'v', av: 1 }],
-  sal: ['Calcio in salto', { an: 'salto', s: 15, a: 4, r: 31, lv: 'm', d: 17, c: 1.00, f: .35, bl: -13, hk: 'l', sa: 1 }],
-  giv: ['Ginocchiata volante', { an: 'ginocchioVolo', s: 19, a: 4, r: 25, lv: 'm', d: 23, c: .86, f: 1.20, bl: -6, hk: 'v', sa: 1 }],
-  cap: ['Calcio a capriola', { an: 'capovolta', s: 16, a: 4, r: 33, lv: 'm', d: 17, c: .92, f: .20, bl: -18, hk: 'l', sa: 1, vl: .108 }],
+  spz: ['Spazzata', { an: 'spazzata', s: 21, a: 3, r: 31, lv: 'b', d: 14, c: 1.02, f: .35, bl: -24, hk: 'k', gi: 1, gf: 1, te: 1 }],
+  gin: ['Ginocchiata', { an: 'ginocchio', s: 14, a: 3, r: 23, lv: 'm', d: 14, c: .82, f: .50, bl: -11, ht: 5, ch: 'c' }],
+  tal: ['Calcio ad ascia', { an: 'tallone', s: 21, a: 4, r: 24, lv: 'm', d: 16, c: 1.02, f: .45, bl: -8, hk: 'k', te: 1 }],
+  lat: ['Calcio laterale', { an: 'laterale', s: 17, a: 3, r: 25, lv: 'm', d: 15, c: 1.22, f: .35, bl: -11, ht: 5, hk: 's', ch: 'v' }],
+  die: ['Calcio girato', { an: 'dietro', s: 20, a: 3, r: 27, lv: 'm', d: 20, c: 1.26, f: .35, bl: -15, hk: 'v', av: 1 }],
+  sal: ['Calcio in salto', { an: 'salto', s: 15, a: 4, r: 31, lv: 'm', d: 14, c: 1.00, f: .35, bl: -16, hk: 'l', sa: 1 }],
+  giv: ['Ginocchiata volante', { an: 'ginocchioVolo', s: 20, a: 4, r: 25, lv: 'm', d: 19, c: .86, f: 1.20, bl: -10, hk: 'v', sa: 1 }],
+  cap: ['Calcio a capriola', { an: 'capovolta', s: 16, a: 4, r: 33, lv: 'm', d: 14, c: .92, f: .20, bl: -18, hk: 'l', sa: 1, vl: .108 }],
   sch: ['Schiacciata', { an: 'schiaccia', s: 23, a: 4, r: 23, lv: 'm', d: 23, c: 1.02, f: .75, bl: -3, hk: 'k', sa: 1, te: 1 }],
-  sci: ['Scivolata', { an: 'scivolata', s: 20, a: 5, r: 31, lv: 'b', d: 16, c: 1.05, f: 1.40, bl: -26, hk: 'k', gi: 1, gf: 1 }],
+  sci: ['Scivolata', { an: 'scivolata', s: 20, a: 5, r: 31, lv: 'b', d: 13, c: 1.05, f: 1.40, bl: -26, hk: 'k', gi: 1, gf: 1 }],
 };
 const m = (t, nx, o, n) => ({ t, nx, o: o || {}, n }); // modello, seguiti, ritocchi, nome
 
 /* gli stili danno l'ossatura della lista mosse; ogni amico poi la cambia */
-const STILI = {
-  boxe: { 1: m('jab', { 2: m('uno2', { 1: m('gan', { 2: m('mon', 0, { hk: 'k', d: 16, bl: -13 }) }), 4: m('alt') }), 1: m('jab', { 2: m('ganD') }) }), 2: m('dir', { 1: m('gan') }), 3: m('fro'), 4: m('alt'), a2: m('gom', { 1: m('gan') }), a4: m('froD'), ga1: m('monS', { 2: m('dir') }), ga2: m('mon'), g1: m('pba'), g2: m('cor'), g3: m('sti'), gi4: m('spz'), i1: m('gir'), i2: m('ganD'), ua4: m('sal'), ua3: m('giv'), s2: m('pal'), s3: m('giv'), r2: m('monL'), r4: m('fro') },
-  karate: { 1: m('jab', { 2: m('uno2', { 3: m('lat') }) }), 2: m('dir', { 3: m('fro') }), 3: m('lat'), 4: m('alt', { 3: m('die') }), a1: m('ven'), a4: m('froD'), ga1: m('monS', { 4: m('med') }), ga2: m('mon'), ga4: m('med'), g1: m('pba'), g3: m('sti', { 4: m('alt', 0, { ch: 0 }) }), gi4: m('spz'), i1: m('gir'), i3: m('die'), ua4: m('sal'), ua3: m('tal'), s2: m('cor', 0, { hk: 'v', d: 20 }), s4: m('giv'), r2: m('monL'), r4: m('fro') },
-  muay: { 1: m('jab', { 2: m('uno2', { 4: m('bas') }), 4: m('alt') }), 2: m('dir', { 4: m('med') }), 3: m('fro'), 4: m('med'), a2: m('gom', { 1: m('gan') }), a4: m('gin', { 2: m('gom') }), ga1: m('monS'), ga2: m('mon'), ga4: m('med'), g1: m('pba'), g4: m('bas', { 4: m('alt') }), gi4: m('spz'), i1: m('gir'), i4: m('alt', 0, { s: 15, hk: 's' }), ua4: m('sal'), ua3: m('giv'), s4: m('giv'), s2: m('gom', 0, { f: 1.2, hk: 'v', d: 22 }), r2: m('monL'), r4: m('gin') },
-  lotta: { 1: m('jab', { 2: m('uno2', { 1: m('gan') }) }), 2: m('dir'), 3: m('fro'), 4: m('med'), a1: m('gom'), a2: m('spa', 0, { f: .7, s: 16 }), ga1: m('monS', { 2: m('mar') }), ga2: m('mon'), g1: m('pba'), g2: m('cor'), g3: m('sti'), gi3: m('sci'), i1: m('gir'), i2: m('mar'), ua4: m('sal', 0, { s: 16 }), ua2: m('mar', 0, { sa: 1, s: 21 }), s2: m('spa', 0, { d: 27 }), s4: m('froD'), r2: m('monL'), r4: m('gin') },
-  danza: { 1: m('jab', { 1: m('ven', { 4: m('alt') }), 2: m('uno2') }), 2: m('ven', { 4: m('med') }), 3: m('lat'), 4: m('alt', { 4: m('tal') }), a1: m('ven', 0, { f: .5 }), a3: m('fro', { 4: m('alt') }), ga1: m('monS'), ga2: m('mon'), ga3: m('lat', 0, { lv: 'b', d: 11, hk: 'n', ht: 1, bl: -13, an: 'stinco' }), g1: m('pba'), g4: m('bas'), gi4: m('spz', { 4: m('die') }), i4: m('die'), i1: m('gir'), ua4: m('cap'), ua3: m('sal'), s4: m('giv'), s3: m('sci'), r2: m('monL'), r4: m('tal') },
-  volley: { 1: m('jab', { 2: m('uno2') }), 2: m('dir', { 2: m('mar') }), 3: m('fro'), 4: m('med'), a1: m('ven'), a2: m('sch', 0, { s: 21 }), ga1: m('monS', { 2: m('sch') }), ga2: m('mon'), g1: m('pba'), g3: m('sti'), gi3: m('sci'), i2: m('pal'), i4: m('die'), ua4: m('sal'), ua2: m('sch'), s2: m('sch', 0, { f: 1.3, d: 25 }), s4: m('giv'), r2: m('monL'), r4: m('fro') },
-  caos: { 1: m('jab', { 1: m('ven', { 2: m('ganD') }), 2: m('uno2', { 3: m('sti') }) }), 2: m('ganD', 0, { s: 15 }), 3: m('fro', 0, { r: 23 }), 4: m('med'), a1: m('tes'), a4: m('froD'), ga1: m('monS', { 2: m('gir') }), ga2: m('mon'), g1: m('pba'), g3: m('sci', 0, { f: .9, s: 19 }), gi4: m('spz'), i1: m('gir', { 1: m('gir', 0, { s: 16 }) }), i2: m('mar'), ua4: m('cap'), ua3: m('giv'), s2: m('spa'), s3: m('sci'), r2: m('monL'), r4: m('tal') },
-  oratore: { 1: m('jab', { 2: m('uno2', { 2: m('mar') }), 1: m('ven') }), 2: m('dir', { 1: m('ven') }), 3: m('fro', { 2: m('mar') }), 4: m('med'), a1: m('ven', { 2: m('dir') }), a2: m('pal'), a4: m('alt'), ga1: m('monS', { 2: m('dir') }), ga2: m('mon'), ga4: m('med'), g1: m('pba'), g3: m('sti'), g4: m('bas'), gi4: m('spz'), i1: m('gir'), i2: m('mar'), ua4: m('sal'), ua3: m('tal'), s2: m('pal', 0, { f: 1.1 }), s4: m('froD', 0, { f: 1.1 }), r2: m('monL'), r4: m('fro') },
-  calma: { 1: m('jab', { 2: m('uno2', { 3: m('fro') }) }), 2: m('dir'), 3: m('lat'), 4: m('alt'), a1: m('gom', { 2: m('monS') }), a2: m('pal'), ga1: m('monS', { 2: m('uno2') }), ga2: m('mon'), g1: m('pba'), g2: m('cor'), g3: m('sti', { 2: m('gan') }), gi4: m('spz'), i1: m('gir'), i3: m('die'), ua4: m('sal'), ua3: m('tal'), s2: m('cor', 0, { f: 1.1, d: 20, hk: 'v' }), s3: m('giv'), r2: m('monL'), r4: m('fro') },
+const STILI = { // 1 pugno rapido, 2 pugno forte, 3 calcio basso, 4 calcio alto: il 3 colpisce sempre in basso, il 4 mai
+  boxe: { 1: m('jab', { 2: m('uno2', { 1: m('gan', { 2: m('mon', 0, { hk: 'k', d: 16, bl: -13 }) }), 4: m('alt') }), 1: m('jab', { 2: m('ganD') }) }), 2: m('dir', { 1: m('gan') }), 3: m('sti', { 2: m('dir') }), 4: m('alt'), a2: m('gom', { 1: m('gan') }), a3: m('bas'), a4: m('froD'), ga1: m('monS', { 2: m('dir') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g2: m('cor'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i2: m('ganD'), i4: m('med'), ua4: m('sal'), s2: m('pal'), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('fro') },
+  karate: { 1: m('jab', { 2: m('uno2', { 3: m('sti'), 4: m('lat') }) }), 2: m('dir', { 4: m('fro') }), 3: m('sti', { 4: m('alt', 0, { ch: 0 }) }), 4: m('alt', { 4: m('die') }), a1: m('ven'), a3: m('bas'), a4: m('froD'), ga1: m('monS', { 4: m('med') }), ga2: m('mon'), ga4: m('lat'), g1: m('pba'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i4: m('die'), ua4: m('sal'), s2: m('cor', 0, { hk: 'v', d: 20 }), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('fro') },
+  muay: { 1: m('jab', { 2: m('uno2', { 3: m('bas'), 4: m('med') }), 4: m('alt') }), 2: m('dir', { 4: m('med') }), 3: m('bas', { 4: m('alt') }), 4: m('med'), a2: m('gom', { 1: m('gan') }), a3: m('sti', { 2: m('dir') }), a4: m('gin', { 2: m('gom') }), ga1: m('monS'), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g3: m('sti'), gi3: m('spz'), i1: m('gir'), i4: m('alt', 0, { s: 15, hk: 's' }), ua4: m('sal'), s4: m('giv'), s3: m('sci'), s2: m('gom', 0, { f: 1.2, hk: 'v', d: 22 }), r2: m('monL'), r4: m('gin') },
+  lotta: { 1: m('jab', { 2: m('uno2', { 1: m('gan') }) }), 2: m('dir'), 3: m('sti'), 4: m('med'), a1: m('gom'), a2: m('spa', 0, { f: .7, s: 16 }), a3: m('bas'), a4: m('gin'), ga1: m('monS', { 2: m('mar') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g2: m('cor'), g3: m('bas'), gi3: m('sci'), i1: m('gir'), i2: m('mar'), i4: m('froD'), ua4: m('sal', 0, { s: 16 }), ua2: m('mar', 0, { sa: 1, s: 21 }), s2: m('spa', 0, { d: 27 }), s3: m('sci', 0, { f: 1.6 }), s4: m('froD'), r2: m('monL'), r4: m('gin') },
+  danza: { 1: m('jab', { 1: m('ven', { 4: m('alt') }), 2: m('uno2') }), 2: m('ven', { 4: m('med') }), 3: m('sti', { 4: m('alt', 0, { ch: 0 }) }), 4: m('alt', { 4: m('tal') }), a1: m('ven', 0, { f: .5 }), a3: m('lat', 0, { lv: 'b', d: 9, hk: 'n', ht: 1, bl: -13, an: 'stinco' }), a4: m('fro', { 4: m('alt') }), ga1: m('monS'), ga2: m('mon'), ga4: m('lat'), g1: m('pba'), g3: m('bas'), gi3: m('spz', { 4: m('die') }), i4: m('die'), i1: m('gir'), ua4: m('cap'), s4: m('giv'), s3: m('sci'), r2: m('monL'), r4: m('tal') },
+  volley: { 1: m('jab', { 2: m('uno2') }), 2: m('dir', { 2: m('mar') }), 3: m('sti'), 4: m('med'), a1: m('ven'), a2: m('sch', 0, { s: 21 }), a3: m('bas'), a4: m('fro'), ga1: m('monS', { 2: m('sch') }), ga2: m('mon'), ga4: m('lat'), g1: m('pba'), g3: m('bas'), gi3: m('sci'), i2: m('pal'), i4: m('die'), ua4: m('sal'), ua2: m('sch'), s2: m('sch', 0, { f: 1.3, d: 25 }), s3: m('sci', 0, { f: 1.6 }), s4: m('giv'), r2: m('monL'), r4: m('fro') },
+  caos: { 1: m('jab', { 1: m('ven', { 2: m('ganD') }), 2: m('uno2', { 3: m('sti') }) }), 2: m('ganD', 0, { s: 15 }), 3: m('sti', { 4: m('med') }, { r: 23 }), 4: m('med'), a1: m('tes'), a3: m('sci', 0, { f: .9, s: 19 }), a4: m('froD'), ga1: m('monS', { 2: m('gir') }), ga2: m('mon'), ga4: m('fro', 0, { r: 23 }), g1: m('pba'), g3: m('bas'), gi3: m('spz'), i1: m('gir', { 1: m('gir', 0, { s: 16 }) }), i2: m('mar'), i4: m('alt'), ua4: m('cap'), s2: m('spa'), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('tal') },
+  oratore: { 1: m('jab', { 2: m('uno2', { 2: m('mar') }), 1: m('ven') }), 2: m('dir', { 1: m('ven') }), 3: m('sti', { 2: m('mar') }), 4: m('med'), a1: m('ven', { 2: m('dir') }), a2: m('pal'), a3: m('bas'), a4: m('alt'), ga1: m('monS', { 2: m('dir') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i2: m('mar'), i4: m('tal'), ua4: m('sal'), s2: m('pal', 0, { f: 1.1 }), s3: m('sci'), s4: m('froD', 0, { f: 1.1 }), r2: m('monL'), r4: m('fro') },
+  calma: { 1: m('jab', { 2: m('uno2', { 3: m('sti'), 4: m('fro') }) }), 2: m('dir'), 3: m('sti', { 2: m('gan') }), 4: m('alt'), a1: m('gom', { 2: m('monS') }), a2: m('pal'), a3: m('bas'), a4: m('lat'), ga1: m('monS', { 2: m('uno2') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g2: m('cor'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i4: m('die'), ua4: m('sal'), s2: m('cor', 0, { f: 1.1, d: 20, hk: 'v' }), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('fro') },
 };
 
 /* chi combatte come: stile, mosse firmate (★), furia, frasi */
@@ -114,7 +114,7 @@ export const LOTTATORI = {
   martina: { stile: 'lotta', motto: 'Proverbi storti, abbracci forti', vita: [4, 3, 3, 4], vince: 'bacio',
     S: m('spa', 0, { d: 25, f: 1.0, ar: 1, s: 19 }, 'Ti voglio bene!'), aS: m('mon', { S: m('mar') }, { s: 15, f: .7 }, 'Chi la fa la rifà'), gS: m('spz', 0, { s: 18, d: 16 }, 'Tanto va la gatta'),
     furia: ['Chi dorme non piglia Pasquale', 186, 1.2, [[62, 9], [78, 9], [94, 9], [140, 28]]],
-    dice: { via: ['Chi dorme non piglia Pasquale!', 'Meglio un uovo oggi che due piccioni!'], vince: ['Tanto va la gatta al lardo che ingrassa!', 'Dai, vieni qui che ti abbraccio.'], perde: ['Non tutte le ciambelle… vabbè.'], furia: 'Come dice il proverbio…' } },
+    dice: { via: ['Siamo in un ascensore di ferro!', 'Chi dorme non piglia Pasquale!', 'Meglio un uovo oggi che due piccioni!'], vince: ['Il dito nella piega!', 'Tanto va la gatta al lardo che ingrassa!', 'Dai, vieni qui che ti abbraccio.'], perde: ['Né art né pan…'], furia: 'Come dice il proverbio…' } },
   paolo: { stile: 'oratore', motto: 'Con rispetto, dissente', vita: [3, 3, 4, 4], vince: 'parla',
     S: m('pal', 0, { px: .15, an: 'ventaglio', s: 21, a: 22, r: 21, d: 14, lv: 'm', hk: 's', bl: -6, f: 0 }, 'Chiedo la parola'), aS: m('gom', { S: m('pal') }, { s: 14, f: .8 }, 'Mozione d’ordine'), gS: cm(22, {}), ngS: 'Con rispetto, dissento',
     furia: ['Approvato all’unanimità', 184, 1.5, [[60, 7], [76, 7], [92, 7], [138, 34]]],
@@ -136,13 +136,13 @@ MOSSE.presa1 = { id: 'presa1', n: 'Presa', an: 'afferra', s: 12, a: 2, r: 26, lv
 MOSSE.presa2 = { id: 'presa2', n: 'Presa e ginocchiate', an: 'afferra', s: 12, a: 2, r: 26, lv: 'p', d: 32, c: .92, f: .25, D: 112, dn: [[.32, 8], [.56, 8], [.80, 16]], chi: 'ginocchiate', sub: 'ginocchiato' };
 MOSSE.rialzo = { id: 'rialzo', n: 'Calcio di rialzo', an: 'frontale', s: 21, a: 4, r: 17, lv: 'm', d: 14, c: 1.15, f: 0, bl: -13, hk: 'k', ht: 0 };
 /* piccoli ritocchi di potenza trovati facendo combattere il computer contro sé stesso per migliaia di round */
-export const POT = { giorgia: 1.27, olga: .92, luca: 1.02, roxy: 1.09, manu: .92, sdif: .89, gianni: 1.12, ciro: 1.07, matteo: .94, mariarita: 1.15, annarosa: 1.06, marika: .92, kekka: .93, francy: 1.07, martina: 1.02, paolo: 1.03, anna: .93, raffaele: .97 };
+export const POT = { giorgia: 1.347, olga: 0.895, luca: 0.967, roxy: 1.201, manu: 0.865, sdif: 0.817, gianni: 1.021, ciro: 1.109, matteo: 1.044, mariarita: 1.121, annarosa: 1.18, marika: 0.819, kekka: 0.918, francy: 1.214, martina: 0.926, paolo: 0.948, anna: 0.997, raffaele: 0.998 };
 for (const id in LOTTATORI) {
   const L = LOTTATORI[id], base = { ...STILI[L.stile], S: L.S, aS: L.aS, gS: L.gS }, el = {}, k = (ALT[id] - 1.72) * .32; LISTE[id] = [];
   const metti = (cmd, x, via) => { const [n, t] = T[x.t], mid = id + '_' + via, o = { ...t, ...x.o }; if (o.ht === undefined) o.ht = 5; o.d = Math.max(3, Math.round(o.d * POT[id])); o.id = mid; o.n = x.n || (cmd === 'S' && via === 'S' && L.nS) || (via === 'gS' && L.ngS) || (o.cm ? 'Contromossa' : n); o.c = o.c ? o.c + k : 0; o.via = via; o.st = /S/.test(via) ? 1 : 0; if (o.nx0) delete o.nx0; o.nx = 0; MOSSE[mid] = o; LISTE[id].push(mid);
     if (x.nx) { o.nx = {}; for (const b in x.nx) o.nx[b] = metti(b, x.nx[b], via + '>' + b); } return mid; };
   for (const c in base) if (base[c]) el[c] = metti(c, base[c], c);
-  const [n, D, r, dn] = L.furia; MOSSE['furia_' + id] = { id: 'furia_' + id, n, an: 'palmi', s: 18, a: 5, r: 32, lv: 'm', d: 40, c: 1.0 + k, f: 1.3, bl: -22, ht: 0, hk: 'v', ar: 3, om: 0, la: .45, pb: .5, furia: { D, r, dn }, via: 'FU' };
+  const [n, D, r, dn] = L.furia; MOSSE['furia_' + id] = { id: 'furia_' + id, n, an: 'palmi', s: 24, a: 5, r: 32, lv: 'm', d: 40, c: 1.02, f: 1.3, bl: -22, ht: 0, hk: 'v', ar: 3, om: 0, la: .45, pb: .5, furia: { D, r, dn }, via: 'FU' };
   L.el = el;
 }
 export const elenco = id => LOTTATORI[id].el;

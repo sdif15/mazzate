@@ -4,7 +4,7 @@
 // Durante lo scontro ogni telefono simula da sé e riavvolge di qualche fotogramma quando arrivano i comandi dell'altro.
 import { avanza, copia, impronta, TUTTI } from './sim.js';
 // cambia quando cambiano le regole dello scontro: versioni diverse non si incontrano, altrimenti vedrebbero scontri diversi
-export const REGOLE = '1.6';
+export const REGOLE = '1.7';
 const SERVER = window.MZT_SERVER || ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.emqx.io:8084/mqtt'], LET = 'BCDFGHLMNPRSTVZ', enc = new TextEncoder(), dec = new TextDecoder();
 export const uid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 const lettera = L => L[Math.floor(Math.random() * L.length)], ora = () => Date.now();

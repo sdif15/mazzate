@@ -1,6 +1,6 @@
 # Mazzate! Il torneo di Succivo
 
-Picchiaduro 3D da browser con i diciotto del gruppo. Gira su telefono, tablet e computer, senza installare niente.
+Picchiaduro 3D da browser con i venticinque del gruppo. Gira su telefono, tablet e computer, senza installare niente.
 
 ## Metterlo sul telefono
 
@@ -33,7 +33,8 @@ La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, pi√
 
 - `js/personaggi.js`: aspetto, altezza, fisico, viso, capelli e abiti
 - `js/testa.js`: teste, capelli, barba e occhiali in stile cartone
-- `js/mosse.js`: mosse, stili, furie, battute; `POT` regola la potenza di ognuno
+- `js/mosse.js`: mosse, stili, combo (`COMBO`), tempi e danni delle mosse speciali, battute; `POT` regola la potenza di ognuno
+- `js/scene.js`: le mosse speciali di ognuno, scena per scena; `js/furie.js` √® il motore che le fa girare
 - `js/arene.js`: le sei arene
 - `js/testi.js`: rivali e finali del torneo
 - `js/anim.js`: guardie e animazioni scritte a mano

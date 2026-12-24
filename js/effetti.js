@@ -57,5 +57,6 @@ export class Effetti {
     this.g.instanceCount = n; this.m.visible = n > 0; this.a.needsUpdate = this.b.needsUpdate = this.c.needsUpdate = true;
     for (let i = this.parole.length - 1; i >= 0; i--) { const p = this.parole[i]; p.t += f; const u = p.t / p.vita, k = u < .18 ? 1.5 - u / .18 * .5 : 1, s = p.s * k; p.m.scale.set(s, s * .5, 1); p.m.position.y += .004 * f; p.m.material.opacity = u > .7 ? (1 - u) / .3 : 1; if (u >= 1) { p.m.removeFromParent(); p.m.material.dispose(); this.parole.splice(i, 1); } }
   }
+  zittisci() { this.parole.forEach(p => { p.t = p.vita; }); }
   pulisci() { this.L.length = 0; this.parole.forEach(p => p.m.removeFromParent()); this.parole.length = 0; this.scie.forEach(s => { s.pt.length = 0; s.m.visible = false; }); }
 }

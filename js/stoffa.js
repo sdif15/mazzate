@@ -19,11 +19,21 @@ export function dipingiStoffa(P, A) {
   const bottoni = (x, y0, y1, n, col) => { for (let i = 0; i < n; i++) { const y = y0 + (y1 - y0) * i / (n - 1); tondo(x, y, .040, INK, .55); tondo(x, y, .031, col); } };
   const cravatta = col => { forma('M-.09,.955 L.09,.955 L.06,.885 L-.06,.885Z', col); forma('M-.05,.885 L.05,.885 L.125,.42 L0,.35 L-.125,.42Z', col); for (let i = 0; i < 5; i++) linea(`M-.10,${.47 + i * .09} L.08,${.53 + i * .09}`, tinta(col, .3), .025, .8); };
   const pizzo = () => { g.save(); g.strokeStyle = tinta(T.c, .50); for (let i = 0; i < 520; i++) { const x = (caso(i) - .5) * 4.6, y = -.15 + caso(i + 700) * 1.35, r = .045 + caso(i + 90) * .06, a = caso(i + 33) * 6.28; g.globalAlpha = .62; g.lineWidth = .018; g.beginPath(); g.ellipse(x, y, r, r / R, 0, a, a + 4.6); g.stroke(); g.beginPath(); g.ellipse(x + Math.cos(a) * r * .5, y + Math.sin(a) * r * .5 / R, r * .5, r * .5 / R, 0, a + 1, a + 5); g.stroke(); } g.restore(); };
+  const strisce = () => { for (let i = 0; i < 9; i++) forma(`M-2.4,${i * .135 - .06} H2.4 v.062 H-2.4Z`, c2); };
+  const righe = () => { const C = T.righe || ['#7c2f1c', '#e8b25a', '#b5432a', '#f0d9a4']; let x = -2.4, i = 0; while (x < 2.4) { const w = [.05, .03, .09, .025, .06, .04][i % 6]; forma(`M${x},1.3 H${x + w} V-.4 H${x}Z`, C[i % C.length], .95); x += w + [.05, .035, .06, .045][i % 4]; i++; } };
+  const cielo = d => { for (let i = 0; i < 60; i++) { const x = (caso(i + d) - .5) * 4.4, y = -.35 + caso(i + 60 + d) * 1.35, r = .018 + caso(i + 9) * .04; if (i % 5) { let q = ''; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 2, R0 = k % 2 ? r * .35 : r * 1.5; q += (k ? 'L' : 'M') + (x + Math.cos(a) * R0).toFixed(3) + ',' + (y + Math.sin(a) * R0 / R).toFixed(3); } forma(q + 'Z', i % 3 ? c2 : '#ffffff', .95); } else { tondo(x, y, r * 2.1, c2); tondo(x + r * .8, y + r * .25, r * 1.8, T.c); } } linea('M-1.6,-.42 H1.6', c2, .07); };
+  const allentata = col => { forma('M-.02,.78 L.15,.80 L.12,.70 L-.02,.69Z', col); forma('M.02,.70 L.10,.70 L.26,.28 L.12,.20 L.02,.30Z', col); linea('M-.34,1.0 L.02,.77 M.32,1.0 L.12,.78', col, .075); for (let i = 0; i < 4; i++) linea(`M.04,${.38 + i * .09} L.20,${.42 + i * .08}`, tinta(col, .35), .024, .8); };
   sopra(0, () => { switch (T.k) {
-    case 'tee': pieghe(); break;
-    case 'liscio':  break;
+    case 'tee': if (T.sotto) linea('M-2.4,-.095 H2.4', T.sotto, .05); break;
+    case 'liscio': if (T.strisce) strisce(); break;
+    case 'over': linea('M-1,.02 Q0,-.02 1,.02', scura, .018, .5); break;
+    case 'attillata': for (const q of [1, -1]) { linea(`M${q * .12},.70 Q${q * .48},.60 ${q * .70},.76`, scura, .022, .45); } linea('M0,.90 V.66', scura, .018, .35); break;
+    case 'righe': righe(); linea('M0,1 V-.2', '#4a2414', .024, .75); bottoni(0, .50, -.02, 4, '#f2dcae'); break;
+    case 'gi': linea('M.30,1.0 L-.16,.10', scura, .030, .8); linea('M-.30,1.0 L.02,.52', scura, .026, .6); for (const q of [1, -1]) linea(`M${q * .98},.7 L${q * .92},.1`, scura, .014, .5); tondo(-.52, .66, .085, T.c3 || '#c23b2e'); break;
+    case 'tunica': cielo(0); break;
+    case 'divisa': { for (const q of [1, -1]) { forma(`M${q * .28},1.01 L${q * .56},.90 L${q * .44},.80 L${q * .54},.74 L${q * .08},.30 L${q * .05},.38Z`, tinta(T.c, .10)); linea(`M${q * .56},.90 L${q * .44},.80 L${q * .54},.74 L${q * .08},.30`, INK, .022, .8); forma(`M${q * .30},.985 L${q * .47},.925 L${q * .43},.845 L${q * .27},.915Z`, T.c2); linea(`M${q * .30},.985 L${q * .47},.925 L${q * .43},.845 L${q * .27},.915Z`, '#dfe6f2', .014); forma(`M${q * .20},.60 H${q * .76} V.50 L${q * .48},.46 L${q * .20},.50Z`, tinta(T.c, .07)); linea(`M${q * .20},.60 H${q * .76} V.50 L${q * .48},.46 L${q * .20},.50Z M${q * .24},.50 V.30 H${q * .72} V.50`, INK, .016, .7); forma(`M${q * .24},.10 H${q * .82} V.02 H${q * .24}Z`, tinta(T.c, .07)); linea(`M${q * .24},.10 H${q * .82} V.02 H${q * .24}Z`, INK, .016, .7); } linea('M.04,.34 L.06,-.2', INK, .020, .8); if (T.cravatta) cravatta(T.cravatta); break; }
     case 'polo': pieghe(); forma('M-.10,.98 H.10 V.60 H-.10Z', tinta(T.c, -.07)); linea('M-.10,.98 V.60 H.10 V.98', scura, .022, .7); bottoni(0, .90, .67, 3, tinta(T.c, .5)); tondo(-.52, .74, .05, tinta(T.c, -.4), .9); break;
-    case 'camicia': pieghe(); linea('M0,1 V-.2', scura, .028, .75); linea('M-.09,1 V-.2 M.09,1 V-.2', scura, .014, .45); bottoni(0, T.aperta ? .60 : .80, -.02, T.aperta ? 4 : 5, chiaro(T.c) ? '#fffaf0' : '#6a6a7c'); forma('M-.72,.74 H-.34 V.56 L-.53,.50 L-.72,.56Z', chiara, .5); linea('M-.72,.74 H-.34 V.56 L-.53,.50 L-.72,.56Z', scura, .018, .7); if (T.cravatta) cravatta(T.cravatta); break;
+    case 'camicia': pieghe(); linea('M0,1 V-.2', scura, .028, .75); linea('M-.09,1 V-.2 M.09,1 V-.2', scura, .014, .45); bottoni(0, T.aperta ? .60 : .80, -.02, T.aperta ? 4 : 5, chiaro(T.c) ? '#fffaf0' : '#6a6a7c'); forma('M-.72,.74 H-.34 V.56 L-.53,.50 L-.72,.56Z', chiara, .5); linea('M-.72,.74 H-.34 V.56 L-.53,.50 L-.72,.56Z', scura, .018, .7); if (T.cravatta) cravatta(T.cravatta); if (T.allentata) allentata(T.allentata); break;
     case 'canotta':  break;
     case 'vneck': pieghe(); break;
     case 'zip': linea('M0,1.02 V-.1', '#c9ced8', .05); for (let i = 0; i < 24; i++) linea(`M-.03,${i * .045} h.06`, '#7e8594', .012); forma('M-.035,.86 h.07 v-.07 h-.07Z', '#eef1f6'); break;
@@ -48,8 +58,12 @@ export function dipingiStoffa(P, A) {
     case 'fiori': case 'hawaii': for (let i = 0; i < 46; i++) { const x = (caso(i) - .5) * 4.2, y = -.1 + caso(i + 60) * 1.15, r = .10 + caso(i + 9) * .05, col = i % 3 ? c2 : '#ffffff'; for (let p = 0; p < 5; p++) { const a = p * 1.257 + i; tondo(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6 / R, r * .48, col, .95); } tondo(x, y, r * .3, i % 3 ? '#fff2c0' : '#f2b134'); if (T.k === 'hawaii') linea(`M${x + r},${y} q.14,.02 .2,.07`, tinta(T.c, -.35), .04, .7); } if (T.k === 'hawaii') { linea('M0,.75 V-.2', scura, .03, .8); bottoni(0, .58, 0, 4, '#f7edd8'); } break;
   } });
   sopra(1, () => { const nome = P.nome.toUpperCase(); switch (T.k) {
-    case 'altavis': for (const y of [.52, .20]) { linea(`M-1.3,${y} H1.3`, c2, .19); linea(`M-1.3,${y} H1.3`, '#dfe6ea', .10); } testo('MULETTO', 0, .74, .20, '#5a2408'); break;
+    case 'altavis': for (const y of [.52, .20]) { linea(`M-1.3,${y} H1.3`, c2, .19); linea(`M-1.3,${y} H1.3`, '#dfe6ea', .10); } testo(T.retro || 'MULETTO', 0, .74, .20, '#5a2408'); break;
     case 'maglietta10': case 'basket': testo(nome, 0, .80, .19, c2); testo(T.num, 0, .48, .52, c2, undefined, tinta(T.c, -.5)); break;
+    case 'liscio': if (T.strisce) strisce(); break;
+    case 'righe': righe(); break;
+    case 'tunica': cielo(30); break;
+    case 'gi': testo(nome, 0, .70, .17, '#2a2630'); break;
     case 'sparta': testo(nome, 0, .62, .28, c2, undefined, '#3a0f0f'); break;
     case 'camice': testo('MILANO', 0, .72, .18, c2); break;
     case 'raso': case 'blazer': linea('M0,1 V0', scura, .02, .6); break;
@@ -65,9 +79,10 @@ export function dipingiStoffa(P, A) {
     if (B.k === 'gonna') { for (let i = -7; i <= 7; i++) linea(`M${i * .10},1.12 L${i * .17},.68`, bs, .022, .38); return; }
     if (B.k === 'jeans') { for (const q of [1, -1]) { g.save(); const G = g.createRadialGradient(q * .46, .82, .02, q * .46, .82, .34); G.addColorStop(0, tinta(B.c, .42)); G.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .55; g.fillStyle = G; g.fillRect(q * .46 - .4, .45, .8, .62); g.restore(); linea(`M${q * .98},1.1 L${q * .86},.1`, cf, .013, .8); } }
     for (const q of [1, -1]) { linea(`M${q * .50},.94 L${q * .52},.12`, bs, .013, B.k === 'pantaloni' ? .32 : 0); }
-    if (!d) { if (!['tee', 'camicia', 'polo', 'hawaii', 'sala', 'maglietta10', 'basket', 'altavis', 'infermiera'].includes(T.k)) linea('M0,1.13 V.98 Q.02,.95 .10,1.0', cf, .016, .9); for (const q of [1, -1]) linea(`M${q * .30},1.10 Q${q * .42},1.02 ${q * .82},1.0`, cf, .016, .9); }
+    if (!d) { if (!['tee', 'over', 'attillata', 'righe', 'tunica', 'camicia', 'polo', 'hawaii', 'sala', 'maglietta10', 'basket', 'altavis', 'infermiera'].includes(T.k)) linea('M0,1.13 V.98 Q.02,.95 .10,1.0', cf, .016, .9); for (const q of [1, -1]) linea(`M${q * .30},1.10 Q${q * .42},1.02 ${q * .82},1.0`, cf, .016, .9); }
     else for (const q of [1, -1]) { linea(`M${q * .24},1.03 H${q * .70} V.92 L${q * .47},.89 L${q * .24},.92Z`, cf, .016, .9); if (B.k === 'jeans') linea(`M${q * .28},.975 Q${q * .47},.945 ${q * .66},.975`, cf, .012, .8); }
     if (P.abiti.indexOf(A) === 1 && ['basket', 'maglietta10'].includes(T.k)) for (const q of [1, -1]) linea(`M${q * .98},1.12 L${q * 1.05},.5`, c2, .06);
+    if (B.banda) for (const q of [1, -1]) { linea(`M${q * .76},1.12 L${q * .72},.62 L${q * .60},.06`, B.banda, .055); }
     if (T.k === 'altavis') for (const q of [1, -1]) { linea(`M${q * .15},.30 H${q * 1.1}`, c2, .075); linea(`M${q * .15},.30 H${q * 1.1}`, '#dfe6ea', .04); }
   });
   g.clearRect(L - 4, 0, 4, 4); g.clearRect(M - 3, 0, 5, L); return c;

@@ -11,7 +11,7 @@ export const pronta = p => p.ca >= CARICA && p.hp > 0;
 const G = .0043, SCALA = [1, .75, .62, .52, .44, .38, .32, .28];
 const { sqrt, min, max, abs, floor } = Math;
 
-const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, tec: 0, win: 0, fer: 0 });
+const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, um: 99, b2: 0, bd2: 0, b3: 0, bd3: 0, bq: 0, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, tec: 0, win: 0, fer: 0 });
 
 /** Nuovo incontro. o: { p:[{id,abito,aiuto}], vinti: round da vincere, tempo: secondi, allena } */
 export function crea(o) {
@@ -24,7 +24,7 @@ export function impronta(S) { let h = S.f | 0; for (const p of S.p) for (const v
 
 const libero = p => p.st === 'f' || p.st === 'a' || p.st === 'i' || p.st === 'g';
 const inAria = p => p.st === 'v';
-const va = (p, st) => { p.st = st; p.t = 0; if (st !== 'm') { p.mv = ''; p.seg = ''; p.arm = 0; } };
+const va = (p, st) => { p.st = st; p.t = 0; if (st !== 'm') { p.mv = ''; p.seg = ''; p.arm = 0; p.b2 = p.b3 = p.bq = 0; } };
 const premuto = (p, k) => (p.inp & k) && !(p.pre & k);
 
 /* direzione + tasto → mossa */
@@ -40,7 +40,7 @@ function trova(p, tasto, dir) {
   }
   for (const c of prova) if (L[c]) return L[c]; return '';
 }
-function avvia(p, id, S) { p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''; p.b = 0; p.ba = 99; p.gh = 0; const m = MOSSE[id]; p.arm = m.ar ? 1 : 0; S.ev.push(['mossa', S.p.indexOf(p), id]); }
+function avvia(p, id, S) { p.b2 = p.b3 = p.bq = 0; p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''; p.b = 0; p.ba = 99; p.gh = 0; const m = MOSSE[id]; p.arm = m.ar ? 1 : 0; S.ev.push(['mossa', S.p.indexOf(p), id]); }
 
 /* prova a usare il comando in memoria; true se parte qualcosa */
 function agisci(p, S) {
@@ -53,9 +53,16 @@ function agisci(p, S) {
   if (!id) return false; avvia(p, id, S); return true;
 }
 
+/* Un tasto appena premuto. Dentro una serie chi preme in fretta non perde colpi: i tasti in più aspettano il loro turno (al massimo due). */
+function premi(p, giu, inp) {
+  const insieme = p.um <= 3; p.um = 0; const d = inp & 15;
+  if (p.st === 'm' && !(giu & (I.FU | I.PY)) && (p.b2 || p.seg || p.b && !insieme && (p.ba < 8 || p.bq))) { if (insieme && p.b2) { if (p.b3) p.b3 |= giu; else p.b2 |= giu; } else if (!p.b2) { p.b2 = giu; p.bd2 = d; } else if (!p.b3) { p.b3 = giu; p.bd3 = d; } return; }
+  p.bq = 0; if (insieme) p.b |= giu; else p.b = giu; p.bd = d; p.ba = 0;
+}
+const chiave = (nx, b, d) => { const k = b & I.P1 ? '1' : b & I.P2 ? '2' : b & I.C1 ? '3' : b & I.C2 ? '4' : b & I.ST ? 'S' : ''; return nx && (d & I.GIU && nx['g' + k] || nx[k]) || ''; };
 function comandi(p, inp) {
   p.pre = p.inp; p.inp = inp; const giu = (inp & BOTT) & ~(p.pre & BOTT); p.ba++;
-  if (giu) { if (p.ba <= 3) p.b |= giu; else p.b = giu; p.bd = inp & 15; p.ba = 0; } else if (p.ba <= 3) p.bd |= inp & 15;
+  p.um++; if (giu) premi(p, giu, inp); else if (p.um <= 3 && !p.b2) p.bd |= inp & 15;
   // quando è stato premuto "indietro" (o "giù"): serve alla parata perfetta. Chi tamburella il tasto non la ottiene
   if ((inp & I.IN) && !(p.pre & I.IN)) { p.gk = p.gi > 16 ? 1 : 0; p.gi = 0; } else if (p.gi < 99) p.gi++; if ((inp & I.GIU) && !(p.pre & I.GIU)) { if (p.gg <= 16) p.gk = 0; else if (!(inp & I.IN)) p.gk = 1; p.gg = 0; } else if (p.gg < 99) p.gg++;
   if (inp & I.NP) p.gk = 0;
@@ -87,8 +94,8 @@ function passo(p, q, S) {
       if (p.t <= m.s) { const resto = d - m.c; if (resto > 0 && m.f) { const quota = min(resto, m.f) / max(1, m.s - p.t + 1); muovi(p, min(quota, m.f / m.s * 1.9)); } }
       if (m.vs && p.t > 3 && p.t < m.s) muovi(p, 0, m.vs * segno);
       // concatenazione
-      if (m.nx && p.t >= m.s - 6 && p.t <= m.s + m.a + 14 && p.ba < 8 && p.b) { const k = p.b & I.P1 ? '1' : p.b & I.P2 ? '2' : p.b & I.C1 ? '3' : p.b & I.C2 ? '4' : p.b & I.ST ? 'S' : ''; const dd = p.bd & I.GIU ? 'g' + k : k; const n = m.nx[dd] || m.nx[k]; if (n) { p.seg = n; p.b = 0; p.ba = 99; } }
-      if (p.seg && p.t >= m.s + m.a + (m.ca ?? 3)) { avvia(p, p.seg, S); return; }
+      if (m.nx && !p.seg && p.t >= m.s - 6 && p.t <= m.s + m.a + 14 && (p.ba < 8 || p.bq) && p.b) { const n = chiave(m.nx, p.b, p.bd); if (n) { p.seg = n; p.b = 0; p.ba = 99; p.bq = 0; } }
+      if (p.seg && p.t >= m.s + m.a + (m.ca ?? 3)) { const b = p.b2, d = p.bd2, b3 = p.b3, d3 = p.bd3; avvia(p, p.seg, S); if (b && chiave(MOSSE[p.mv].nx, b, d)) { p.b = b; p.bd = d; p.ba = 0; p.bq = 1; p.b2 = b3; p.bd2 = d3; } return; }
       if (p.t >= m.s + m.a + m.r) { const bassa = m.gf; va(p, bassa && i & I.GIU ? 'g' : 'f'); if (libero(p) && p.ba < 9) agisci(p, S); } break; }
     case 'py': if (p.t >= PARRYF) { va(p, i & I.GIU ? 'g' : 'f'); agisci(p, S); } break;
     case 'pa': case 'pb': if (p.t >= p.stun) { va(p, i & I.GIU ? 'g' : 'f'); agisci(p, S); } break;
@@ -116,6 +123,7 @@ function guarda(p, q) {
 const spingi = (d, a, m) => { d.kx = a.fx * m * .18; d.kz = a.fz * m * .18; };
 
 function puoParare(d, lv) {
+  if (d.molle && !(d.inp & I.IN)) return ''; // il manichino fermo dell'allenamento
   const giu = !!(d.inp & I.GIU); if (d.st === 'py') return d.t <= PARRY[1] ? (lv === 'b' ? 'pb' : 'pa') : '';
   if (d.st === 'pa' || d.st === 'pb') { const g = giu; return lv === 'b' ? (g || d.aiuto ? 'pb' : '') : lv === 'm' ? (g ? '' : 'pa') : g ? 'pb' : 'pa'; }
   if (d.st === 'g') return lv === 'b' || lv === 's' ? 'pb' : '';
@@ -197,7 +205,7 @@ function muri(S) {
 export function avanza(S, i0, i1) {
   S.f++; S.ev.length = 0; const [p, q] = S.p;
   if (S.sl > 0) S.sl--;
-  if (S.hs > 0) { S.hs--; for (const [a, i] of [[p, i0], [q, i1]]) { const g = (i & BOTT) & ~(a.inp & BOTT); if (g && S.fase === 'lotta') { if (a.ba <= 3) a.b |= g; else a.b = g; a.bd = i & 15; a.ba = 0; } a.pre = a.inp; a.inp = i; } return S; }
+  if (S.hs > 0) { S.hs--; for (const [a, i] of [[p, i0], [q, i1]]) { const g = (i & BOTT) & ~(a.inp & BOTT); a.um++; if (g && S.fase === 'lotta') premi(a, g, i); a.pre = a.inp; a.inp = i; } return S; }
   S.ft++; const gioca = S.fase === 'lotta'; comandi(p, gioca ? i0 : 0); comandi(q, gioca ? i1 : 0);
   if (S.fase === 'intro') { p.t++; q.t++; if (S.ft >= 230 || (S.ft > 20 && (((i0 | i1) & BOTT)))) { S.fase = 'via'; S.ft = 0; va(p, 'f'); va(q, 'f'); } guarda(p, q); guarda(q, p); return S; }
   if (S.fase === 'via') { if (S.ft === 1) S.ev.push(['round', S.round]); if (S.ft === 74) S.ev.push(['via']); if (S.ft >= 96 || S.allena) { S.fase = 'lotta'; S.ft = 0; } p.t++; q.t++; return S; }

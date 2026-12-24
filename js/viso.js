@@ -61,11 +61,13 @@ export function dipingiViso(P, nome = 'calmo', tela) {
   /* ---------- baffi e pizzetto ---------- */
   const W = .0188 * (X.boccaL || 1), pelo = mist(cap, pelle, .06), baffi = (w, h, dy = 0) => { for (const q of [1, -1]) riempi([...bez([[q * .0012, Yb + .0122 + dy], [q * w * .35, Yb + .0150 + h + dy], [q * w * .80, Yb + .0100 + h * .4 + dy], [q * w, Yb + .0020 + dy]]), ...bez([[q * w, Yb + .0020 + dy], [q * w * .78, Yb + .0078 + dy], [q * w * .40, Yb + .0088 + dy], [q * .0012, Yb + .0094 + dy]])], pelo); };
   if (P.barba === 'pizzetto') { baffi(.0262, .0004, .0012); ovale(0, Ym + .0052, .0200, .0122, pelo); }
+  if (P.barba === 'ombra') { const u = X.ombra ?? 1, sf = [...bez([[-.0720, Yb + .0320], [-.0600, Yb - .0050], [-.0480, Yb + .0140], [-.0270, Yb + .0150]], 14), ...bez([[-.0270, Yb + .0150], [-.0120, Yb + .0200], [.0120, Yb + .0200], [.0270, Yb + .0150]], 12), ...bez([[.0270, Yb + .0150], [.0480, Yb + .0140], [.0600, Yb - .0050], [.0720, Yb + .0320]], 14), [.0900, Ym - .03], [-.0900, Ym - .03]]; g.save(); g.shadowColor = css(pelo, 1); g.shadowBlur = K * .010; for (const a of [.13, .10]) riempi(sf, pelo, a * u); g.restore(); macchia(0, Yb - .0030, W * 1.35, .0130, pelle, .60); }
+  if (P.barba === 'sottile') { for (const q of [1, -1]) pennello(bez([[q * .0030, Yb + .0112], [q * .0110, Yb + .0135], [q * .0190, Yb + .0095], [q * .0245, Yb + .0010]]), t => mix(.0036, .0022, t), pelo, .92); ovale(0, Ym + .0075, .0105, .0098, pelo, .94); ovale(0, Yb - .0125, .0040, .0034, pelo, .7); }
   if (P.barba === 'baffi') { baffi(.0275, .0022); ovale(0, Ym + .0075, .0122, .0104, pelo, .94); }
   if (P.barba === 'piena') ovale(0, Yb - .0050, W * 1.18, .0108, pelle);
 
   /* ---------- bocca ---------- */
-  const lab = f ? rgb(P.labbra) : null, L = f ? .5 + .5 * (P.viso.la ?? 1) : 1, bu = [112, 26, 40], ling = [236, 112, 116], bianco = [255, 254, 250], stretto = P.barba ? .86 : 1;
+  const lab = f ? rgb(P.labbra) : null, L = f ? .5 + .5 * (P.viso.la ?? 1) : 1, bu = [112, 26, 40], ling = [236, 112, 116], bianco = [255, 254, 250], stretto = P.barba && P.barba !== 'ombra' ? .86 : 1;
   /* labbra chiuse: su = quanto salgono gli angoli, st = storta */
   const chiusa = (w, su, st = 0) => { const A = [-w, Yb + su - st], B = [w, Yb + su + st], m = bez([A, [-w * .5, Yb - su * .75 - st * .4], [w * .5, Yb - su * .75 + st * .4], B], 30);
     if (f) { const s = .0040 * L, i = .0056 * L, w2 = w * .86, cx = 0, My = x => { const t = (x / w + 1) / 2 * 30, j = Math.min(29, Math.max(0, Math.floor(t))); return mix(m[j][1], m[j + 1][1], t - j); }; const alto = [], basso = []; for (let n = 0; n <= 24; n++) { const u = n / 12 - 1, x = cx + u * w2, a = Math.abs(u); alto.push([x, My(x) + s * Math.sqrt(1 - a ** 2.4) * (1 - .34 * Math.exp(-((u / .16) ** 2)))]); basso.unshift([x, My(x) - i * Math.sqrt(1 - a ** 2.2)]); } riempi([...alto, ...basso], lab); ovale(.0008, Yb - su * .45 - i * .52, w * .26, i * .17, [255, 236, 232], .55); }

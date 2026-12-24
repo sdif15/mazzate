@@ -264,3 +264,4 @@ html,body{height:var(--alt,100%)}#scena,#lampo,#hud,#tasti,#menu,#finestra{botto
 
 .diag{font-size:15px;opacity:.7;margin-top:12px}
 .piatto{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:min(100%,300px);max-width:100%;aspect-ratio:1;background:url(../img/volti.webp) 0 0/1000% 500% no-repeat}
+.col>.btn{flex-direction:column;gap:3px}.col>.btn small{margin-top:0}

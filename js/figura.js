@@ -6,11 +6,11 @@ import { dipingiViso } from './viso.js';
 import { dipingiStoffa } from './stoffa.js';
 import { Scheletro, mescola, specchia, NP, vec } from './posa.js';
 import { leggi, fase, ferma, corsa, BASI, COLPI } from './anim.js';
-import { MOSSE, LOTTATORI } from './mosse.js';
+import { MOSSE, LOTTATORI, quota } from './mosse.js';
 const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, liscio = t => t * t * (3 - 2 * t);
 
 /* arto che colpisce, per la scia e per la mira */
-export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', girato: 'manR', martello: 'manR', mazzata: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', rialzaCalcio: 'pieL' };
+export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', mulinello: 'manR', girato: 'manR', martello: 'manR', mazzata: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', rialzaCalcio: 'pieL' };
 const GEMELLO = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
 export const COLORE = { giorgia: '#c8d64a', olga: '#4f7fe0', luca: '#ff9a3a', roxy: '#e0405a', manu: '#ff4a2a', sdif: '#b57ae0', gianni: '#ffd23a', ciro: '#4ab0ff', matteo: '#ff8a3a', mariarita: '#5fd0e0', annarosa: '#ff7a9a', marika: '#4fe0c0', kekka: '#a8f03a', francy: '#ff6ab0', martina: '#ff5a7a', paolo: '#5fc06a', anna: '#ff3a3a', raffaele: '#ffb03a', silvio: '#4a7dff', mimmo: '#38c76a', becio: '#a9b4c8', fofo: '#ffc21f', pepe: '#b8485f', fell: '#a46bff', claudio: '#e8ecf4' };
 
@@ -20,12 +20,12 @@ const SENZA_APPOGGIO = new Set(['v', 'te', 'ri', 'mu', 'cr', 'sal', 'co', 'su', 
 export class Figura {
   /** dati: risultato di costruisci(); specchiata: chi sta a destra, così il petto guarda sempre la telecamera */
   constructor(dati, specchiata = false, opz = {}) {
-    const { P, A, J } = dati; this.P = P; this.A = A; this.J = J; this.id = P.id; this.spec = specchiata; this.g = LOTTATORI[P.id]?.stile || 'boxe'; this.gruppo = new T.Group(); this.sch = new Scheletro(J);
+    const { P, A, J } = dati; this.P = P; this.A = A; this.J = J; this.id = P.id; this.spec = specchiata; this.g = LOTTATORI[P.id]?.stile || 'boxe'; this.gruppo = new T.Group(); this.sch = new Scheletro(J); this.lato = this.sch.tiene = specchiata ? 'L' : 'R';
     const tx = new T.CanvasTexture(dipingiStoffa(P, A)); tx.premultiplyAlpha = true; tx.anisotropy = 4; this.tx = [tx]; this.visi = {}; this.opz = opz;
     const mc = this.mc = matCorpo(tx), mt = this.mt = matCorpo(this.viso('deciso')); for (const k of ['ossa', 'lampo', 'aura']) mt.uniforms[k] = mc.uniforms[k]; this.ossa = mc.uniforms.ossa.value;
-    this.geo = geometria(dati.corpo); this.geoT = geometria(dati.testa); this.om = matOmbra(mc.uniforms.ossa); this.ko = matContorno(mc.uniforms.ossa);
+    this.geo = geometria(dati.corpo); this.geoT = geometria(dati.testa); this.geoO = dati.ombra ? geometria(dati.ombra) : this.geo; this.om = matOmbra(mc.uniforms.ossa); this.ko = matContorno(mc.uniforms.ossa);
     const met = (g, m, o) => { const e = new T.Mesh(g, m); e.frustumCulled = false; e.renderOrder = o; this.gruppo.add(e); return e; };
-    this.ombra = met(this.geo, this.om, 1); if (!opz.leggera) { met(this.geo, this.ko, 2); met(this.geoT, this.ko, 2); } met(this.geo, mc, 3); met(this.geoT, mt, 3);
+    this.ombra = met(this.geoO, this.om, 1); if (!opz.leggera) { met(this.geo, this.ko, 2); met(this.geoT, this.ko, 2); } met(this.geo, mc, 3); met(this.geoT, mt, 3);
     this.pose = Float64Array.from(BASI[this.g]); this.meta = new Float64Array(NP); this.da = new Float64Array(NP); this.tmp = new Float64Array(NP); this.bl = 1; this.blN = 1; this.chiave = ''; this.ph = 0; this.rot = 0; this.pos = [0, 0, 0]; this.batt = 2; this.exp = ''; this.prono = false; this.tempo = Math.random() * 9;
     this.lunghi = !['divisi', 'arruffati', 'ricciAlti', 'rasati', 'frangia', 'ciuffo', 'pompadour', 'tendina', 'ricci', 'laterale'].includes(P.stile); this.cap = null; this.scossa = 0;
   }
@@ -33,7 +33,7 @@ export class Figura {
   /** disegna prima dello scontro le espressioni che serviranno: così nessuna fa scattare il gioco */
   prepara(r) { for (const n of ['deciso', 'battito', 'urlo', 'dolore', 'furbo', 'stupore', 'ko', 'calmo', 'sorriso']) { const t = this.viso(n); if (r && r.initTexture) r.initTexture(t); } if (r && r.initTexture) r.initTexture(this.tx[0]); }
   espressione(n) { if (n !== this.exp) { this.exp = n; this.mt.uniforms.mappa.value = this.viso(n); } }
-  smonta() { this.geo.dispose(); this.geoT.dispose(); this.tx.forEach(t => t.dispose()); [this.mc, this.mt, this.om, this.ko].forEach(m => m.dispose()); this.gruppo.removeFromParent(); }
+  smonta() { this.geo.dispose(); this.geoT.dispose(); this.geoO.dispose(); this.tx.forEach(t => t.dispose()); [this.mc, this.mt, this.om, this.ko].forEach(m => m.dispose()); this.gruppo.removeFromParent(); }
 
   /** Imposta la posa con una dissolvenza dalla precedente. chiave: nome dell'animazione in corso */
   mostra(chiave, p, n = 6) {
@@ -53,7 +53,7 @@ export class Figura {
       case 'sa': an('m', 'scatto', t / 17, 3); break; case 'co': this.ph += .046 * passi; corsa(g, this.ph, o); n = 5; viso = 'urlo'; break; case 'si': an('m', 'scattoI', t / 20, 3); break;
       case 'sl': an('m', (p.lato > 0) !== this.spec ? 'latoR' : 'latoL', t / 16, 3); k += p.lato; break;
       case 'sal': an('m', 'salta', t / 34, 3); break;
-      case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(t, m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
+      case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(max(0, t), m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
         if (t > m.s - 5 && t < m.s + m.a + 3) { viso = 'urlo'; this.ossaScia = ARTO[m.an]; } if (!m.cm && !m.moto && avv) this.mira(o, m, t, avv); break; }
       case 'pa': an('m', 'parataA', t / max(12, p.stun), 2); break; case 'pb': an('m', 'parataB', t / max(12, p.stun), 2); break;
       case 'py': an('m', 'parataA', t < 5 ? .05 + t * .03 : .25 + (t - 5) * .02, 2); viso = 'urlo'; break;
@@ -63,11 +63,11 @@ export class Figura {
       case 'mu': an('m', 'muro', t / 58, 2); viso = 'dolore'; break;
       case 'te': if (this.prono) an('m', 'crolla', 1, 4); else an('m', 'steso', min(1, .40 + .60 * t / 24), 4); viso = p.hp <= 0 ? 'ko' : t < 14 ? 'dolore' : 'battito'; break;
       case 'ri': { const kk = p.hk; if (kk === 'K') { an('m', 'rialzaCalcio', t / 42, 4); this.ossaScia = t > 16 && t < 27 ? 'pieL' : ''; } else if (kk === 'C') an('m', 'capriolaT', t / 32, 4); else an('m', this.prono ? 'rialzaP' : 'rialza', t / 28, 5); if (t > 20) this.prono = false; break; }
-      case 'pr': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.chi, t / m.D, 4); viso = t / m.D > .3 && t / m.D < .65 ? 'urlo' : 'deciso'; break; }
-      case 'sp': { const m = MOSSE[p.mv] || MOSSE.presa1; an('m', m.sub, t / m.D, 4); viso = 'stupore'; if (t > m.D * .5) viso = 'dolore'; this.prono = false; break; }
+      case 'pr': { const m = MOSSE[p.mv] || MOSSE.presa1; const u = quota(m, t); an('m', m.chi, u, 4); viso = u > .3 && u < .65 ? 'urlo' : 'deciso'; break; }
+      case 'sp': { const m = MOSSE[p.mv] || MOSSE.presa1; const u = quota(m, t); an('m', m.sub, u, 4); viso = u > .5 ? 'dolore' : 'stupore'; this.prono = false; break; }
       case 'li': an('m', 'liberaA', t / 26, 3); break;
-      case 'su': case 'ss': if (fur) { const r = fur.posa(p.st === 'su' ? 'A' : 'D', t); an(r.tipo, r.nome, r.u, r.n || 5); k += r.k || ''; viso = r.viso || (p.st === 'su' ? 'deciso' : 'dolore'); y = r.y || 0; if (r.giu) giuPer = r.giu; } this.prono = false; break;
-      case 'vi': an('m', L.vince, min(1, t / 105), 10); viso = t > 24 ? (L.vince === 'braccia' || L.vince === 'punta' ? 'furbo' : L.vince === 'ops' ? 'stupore' : 'sorriso') : 'calmo'; break;
+      case 'su': case 'ss': if (fur) { const r = fur.posa(p.st === 'su' ? 'A' : 'D', t); an(r.tipo, r.nome, r.u, r.n || 5); k += r.k || ''; viso = r.viso || (p.st === 'su' ? 'deciso' : 'dolore'); y = r.y || 0; if (r.giu) giuPer = r.giu; } else if (p.st === 'su') { an('m', 'furia', t % 50 / 50, 6); viso = 'urlo'; } else { an('m', 'barcolla', t % 40 / 40, 6); viso = 'dolore'; } this.prono = false; break;
+      case 'vi': an('m', this.J.tiene ? 'tiro' : L.vince, min(1, t / 105), 10); viso = t > 24 ? (L.vince === 'braccia' || L.vince === 'punta' ? 'furbo' : L.vince === 'ops' ? 'stupore' : 'sorriso') : 'calmo'; break;
       case 'in': an('m', this.entrata(), min(1, max(0, t - 6) / 95), 10); viso = 'furbo'; break;
       default: ferma(g, this.tempo, o);
     }
@@ -81,7 +81,7 @@ export class Figura {
     this.stato = p.st; this.pos = [p.x, y, p.z]; if (S.hs > 0 && (p.st === 'h' || p.st === 'v' || p.st === 'cr' || p.st === 'ss' || p.st === 'mu')) { const a = (S.hs % 2 ? 1 : -1) * min(.035, .006 + S.hs * .003); this.pos[0] += p.fx * a; this.pos[2] += p.fz * a; }
     this.applica(passi);
   }
-  entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'braccia', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla', silvio: 'braccia', mimmo: 'braccia', becio: 'punta', fofo: 'parla', pepe: 'esulta', fell: 'inchino', claudio: 'fianchi' }[this.id] || 'braccia'; }
+  entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'sigaretta', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: this.J.tiene ? 'tiro' : 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla', silvio: 'braccia', mimmo: 'braccia', becio: 'punta', fofo: 'kata', pepe: 'esulta', fell: 'inchino', claudio: 'fianchi' }[this.id] || 'braccia'; }
   /* corregge l'altezza del colpo sulla statura dell'avversario */
   mira(o, m, t, avv) {
     const w = t < m.s ? max(0, (t - m.s + 6) / 6) : t < m.s + m.a ? 1 : max(0, 1 - (t - m.s - m.a) / 8); if (w <= 0) return; const a = ARTO[m.an], s = this.J; if (!a || avv.pos[1] > .6) return; const yT = avv.pos[1] + avv.sch.o[O.testa][1] + .05, yP = avv.pos[1] + avv.sch.o[O.petto][1] + .1;
@@ -111,17 +111,30 @@ export class Figura {
   applica(passi = 1) { // la chioma e i passi avanzano col tempo di gioco
     const S = this.sch.risolvi(this.passi(passi), null, max(.34, min(3, passi))), G = this.gruppo; G.position.set(...this.pos); G.rotation.y = this.rot; if (this.lunghi) this.chioma(passi); S.scrivi(this.ossa); this.scossa *= .8;
   }
+  /* Tra un passo di gioco e l'altro. scatta(): ricorda ossa e posizione dell'ultimo passo e di quello prima · tra(alfa): mette la figura a metà strada */
+  scatta() {
+    const n = this.ossa.length, nuova = () => ({ m: new Float32Array(n * 16), x: 0, y: 0, z: 0, r: 0 }), B = this.fA || nuova(), A = this.fB || nuova(), prima = !this.fB; for (let b = 0; b < n; b++) B.m.set(this.ossa[b].elements, b * 16); const g = this.gruppo.position; B.x = g.x; B.y = g.y; B.z = g.z; B.r = this.rot; this.fB = B; this.fA = A; this.mezzo = false;
+    let d = B.r - A.r; d -= 2 * PI * Math.round(d / (2 * PI)); if (prima || Math.hypot(B.x - A.x, B.y - A.y, B.z - A.z) > .45 || abs(d) > .9) { A.m.set(B.m); A.x = B.x; A.y = B.y; A.z = B.z; A.r = B.r; } else A.r = B.r - d;
+  }
+  tra(alfa) {
+    const A = this.fA, B = this.fB, G = this.gruppo; if (!B || alfa >= 1 && !this.mezzo) return; this.mezzo = alfa < 1; const a = min(1, alfa), c = 1 - a; for (let b = 0, k = 0; b < this.ossa.length; b++) { const e = this.ossa[b].elements; for (let j = 0; j < 16; j++, k++) e[j] = A.m[k] * c + B.m[k] * a; } G.position.set(A.x * c + B.x * a, A.y * c + B.y * a, A.z * c + B.z * a); G.rotation.y = A.r * c + B.r * a;
+  }
   /* punto di un osso nel mondo */
   mondo(osso, avanti = 0) { const b = O[osso], q = this.sch.o[b], R = this.sch.R[b]; let v = q; if (avanti) { const d = osso.startsWith('man') ? this.J.dir[osso.slice(-1)] : osso.startsWith('pie') ? [0, -.2, 1] : [0, 1, 0], e = vec.app(R, d); v = [q[0] + e[0] * avanti, q[1] + e[1] * avanti, q[2] + e[2] * avanti]; } const c = cos(this.rot), s = sin(this.rot); return [this.pos[0] + v[0] * c + v[2] * s, this.pos[1] + v[1], this.pos[2] - v[0] * s + v[2] * c]; }
+  /* punto della figura a riposo, portato nel mondo dall'osso che lo muove */
+  fuori(osso, p) { const b = O[osso], q = vec.piu(this.sch.o[b], vec.app(this.sch.R[b], vec.meno(p, this.J[osso]))), c = cos(this.rot), s = sin(this.rot); return [this.pos[0] + q[0] * c + q[2] * s, this.pos[1] + q[1], this.pos[2] - q[0] * s + q[2] * c]; }
   ossoVero(n) { return this.spec ? GEMELLO(n) : n; }
   /* capelli lunghi: tre punti appesi che inseguono la testa, con peso, attrito e la schiena che li ferma */
   chioma(passi) {
     const S = this.sch, J = this.J, c = cos(this.rot), s = sin(this.rot), M = v => [this.pos[0] + v[0] * c + v[2] * s, this.pos[1] + v[1], this.pos[2] - v[0] * s + v[2] * c], inv = v => { const x = v[0] - this.pos[0], z = v[2] - this.pos[2]; return [x * c - z * s, v[1] - this.pos[1], x * s + z * c]; };
     const R = S.R[O.testa], p0 = S.o[O.cap1], l = [vec.meno(J.cap2, J.cap1), vec.meno(J.cap3, J.cap2), [0, -.13, 0]], ln = l.map(v => vec.hypot(...v)); const W0 = M(p0);
     if (!this.cap || Math.hypot(W0[0] - this.cap.w[0], W0[2] - this.cap.w[2]) > 1.2) { this.cap = { w: W0, p: [], v: [] }; let q = p0; for (let i = 0; i < 3; i++) { q = vec.piu(q, vec.app(R, l[i])); this.cap.p.push(M(q)); this.cap.v.push([0, 0, 0]); } }
-    const C = this.cap; C.w = W0; const petto = M(S.o[O.petto]), collo = M(S.o[O.collo]); let q = p0;
+    const C = this.cap; C.w = W0; const RP = S.R[O.petto], RC = S.R[O.collo];
     for (let n = 0; n < min(2, max(1, passi | 0)); n++) { let su = W0, loc = p0; for (let i = 0; i < 3; i++) { loc = vec.piu(loc, vec.app(R, l[i])); const rip = M(loc), p = C.p[i], v = C.v[i], rig = [.10, .055, .035][i]; for (let a = 0; a < 3; a++) { v[a] = v[a] * .86 + (rip[a] - p[a]) * rig + (a === 1 ? -.0022 : 0); p[a] += v[a]; } const d = [p[0] - su[0], p[1] - su[1], p[2] - su[2]], m = Math.hypot(...d) || 1; for (let a = 0; a < 3; a++) p[a] = su[a] + d[a] / m * ln[i];
-        for (const [b, r] of [[petto, .175 * J.s], [collo, .105 * J.s]]) { const dx = p[0] - b[0], dy = (p[1] - b[1] - (b === petto ? .10 : 0)) * .55, dz = p[2] - b[2], m2 = Math.hypot(dx, dy, dz) || 1; if (m2 < r) { const f = r / m2; p[0] = b[0] + dx * f; p[2] = b[2] + dz * f; } } su = p; } }
-    const pts = [p0, ...C.p.map(inv)]; for (let i = 0; i < 3; i++) { const b = O['cap' + (i + 1)], d = vec.un(vec.meno(pts[i + 1], pts[i])), d0 = vec.un(l[i]); S.o[b] = pts[i]; S.R[b] = vec.base(d0, vec.orto([0, 0, -1], d0), d, vec.orto(vec.app(R, [0, 0, -1]), d)); }
+        /* petto e collo la fermano, ma sempre dalla parte della schiena: così chinandosi non passa attraverso il corpo */
+        for (const [o, B, r] of [[S.o[O.petto], RP, .175 * J.s], [S.o[O.collo], RC, .105 * J.s]]) { const L = inv(p), e = vec.app(vec.tr(B), vec.meno(L, o)); if (r > .15 * J.s) e[1] -= .10; const m2 = e[0] * e[0] + e[1] * e[1] * .30; if (m2 >= r * r) continue; const zm = -Math.sqrt(r * r - m2); if (e[2] <= zm) continue; const w = vec.piu(L, vec.app(B, [0, 0, 1]), zm - e[2]), q = M(w); p[0] = q[0]; p[1] = q[1]; p[2] = q[2]; } su = p; } }
+    const pts = [p0, ...C.p.map(inv)]; { let q = p0, prec = vec.un(vec.app(R, l[0])); for (let i = 0; i < 3; i++) { let d = vec.un(vec.meno(pts[i + 1], pts[i])); const m = [.80, .62, .60][i], c = max(-1, min(1, vec.sc(prec, d))), a = Math.acos(c); if (a > m) { const x = vec.cr(prec, d), n = vec.hypot(...x); d = n > 1e-4 ? vec.un(vec.ruotaAttorno(prec, [x[0] / n, x[1] / n, x[2] / n], m)) : prec; } q = vec.piu(q, d, ln[i]); pts[i + 1] = q; prec = d; } }
+    /* Ogni pezzo di chioma segue la sua direzione, ma le fette orizzontali girano solo a metà: ruotandole tutte le ciocche davanti si accartoccerebbero sotto il mento */
+    for (let i = 0; i < 3; i++) { const b = O['cap' + (i + 1)], d = vec.un(vec.meno(pts[i + 1], pts[i])), d0 = vec.un(l[i]), dr = vec.app(R, d0), h = vec.un(vec.piu(dr, d)), e0 = vec.orto([0, 0, -1], d0), H = vec.base(d0, e0, h, vec.orto(vec.app(R, [0, 0, -1]), h)), M = new Array(9); for (let r = 0; r < 3; r++) { const y = H[r * 3] * d0[0] + H[r * 3 + 1] * d0[1] + H[r * 3 + 2] * d0[2]; for (let c = 0; c < 3; c++) M[r * 3 + c] = H[r * 3 + c] + (d[r] - y) * d0[c]; } S.o[b] = pts[i]; S.R[b] = M; }
   }
 }

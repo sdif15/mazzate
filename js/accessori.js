@@ -17,10 +17,12 @@ export const VESTITI = [
   { id: 'cosmo', n: 'Mago', p: 360, top: { k: 'tunica', c: '#1f3f8a', m: 1.7, largo: .9, c2: '#ffe08a' }, sotto: { k: 'pantaloni', c: '#2b2833', largo: .5 }, scarpe: '#5a3420' },
   { id: 'eroe', n: 'Supereroe', p: 500, top: { k: 'eroe', c: '#2f6fe0', m: 1.9, largo: -.1, c2: '#ffd23a' }, sotto: { k: 'pantaloni', c: '#2f6fe0' }, scarpe: '#d8343f', cintura: '#d8343f', guanti: '#d8343f' },
   { id: 'oro', n: 'Tutto d’oro', p: 1500, top: { k: 'raso', c: '#e8b53a', m: 1.9, largo: .4 }, sotto: { k: 'pantaloni', c: '#d9a22c', largo: .3 }, scarpe: '#f0c64a', cintura: '#fff1c0', polsi: '#f0c64a' },
+  { id: 'sei7', n: 'Sei e sette', p: 670, top: { k: 'basket', c: '#24212b', m: 0, largo: .5, c2: '#ffd23a', num: '67', grande: 1 }, sotto: { k: 'short', c: '#24212b', largo: .8 }, scarpe: '#ffd23a', polsi: '#ffd23a' },
 ];
 /* la statua: tutto d'oro, pelle e capelli compresi. Si sblocca finendo la storia */
-export const STATUA = { id: 'statua', n: 'Statua d’oro', statua: 1, top: { k: 'raso', c: '#e0a92e', m: 1.9, largo: .2 }, sotto: { k: 'pantaloni', c: '#d29a22', largo: .1 }, scarpe: '#e8b53a', cintura: '#fff1c0' }, V_STATUA = VESTITI.length + 2;
-export const vestito = (P, v) => v === V_STATUA ? STATUA : v > 1 ? VESTITI[v - 2] : P.abiti[v] || P.abiti[0];
+export const STATUA = { id: 'statua', n: 'Statua d’oro', statua: 1, top: { k: 'raso', c: '#e0a92e', m: 1.9, largo: .2 }, sotto: { k: 'pantaloni', c: '#d29a22', largo: .1 }, scarpe: '#e8b53a', cintura: '#fff1c0' }, V_STATUA = 15; // il numero della statua resta questo: i vestiti arrivati dopo cominciano dal 16
+export const numVestito = i => i + 2 + (i + 2 >= V_STATUA ? 1 : 0), V_MAX = VESTITI.length + 2;
+export const vestito = (P, v) => v === V_STATUA ? STATUA : v > 1 ? VESTITI[v - 2 - (v > V_STATUA ? 1 : 0)] || P.abiti[0] : P.abiti[v] || P.abiti[0];
 export const POSTI = [['testa', 'Testa'], ['viso', 'Viso'], ['collo', 'Collo'], ['schiena', 'Schiena'], ['mani', 'Mani']];
 export const ACCESSORI = {
   testa: [{ id: 'fascia', n: 'Fascia', p: 60 }, { id: 'natale', n: 'Cappello di Natale', p: 100, festa: 1 }, { id: 'berretto', n: 'Berretto', p: 120 }, { id: 'bandana', n: 'Bandana', p: 100 }, { id: 'gatto', n: 'Orecchie da gatto', p: 180 }, { id: 'cuoco', n: 'Cappello da cuoco', p: 160 }, { id: 'cuffie', n: 'Cuffie', p: 200 }, { id: 'renna', n: 'Corna da renna', p: 150 }, { id: 'cilindro', n: 'Cilindro', p: 260 }, { id: 'casco', n: 'Casco da cantiere', p: 140 }, { id: 'aureola', n: 'Aureola', p: 400 }, { id: 'corona', n: 'Corona', p: 700 }],
@@ -31,7 +33,7 @@ export const ACCESSORI = {
 };
 const K = [1e2, 1e4, 1e6, 1e8, 1e10];
 /** dal numero ai pezzi: { v vestito, testa, viso, collo, schiena, mani } (0 = niente) */
-export function leggiStile(ab) { let n = floor(+ab || 0); if (!(n > 0 && n < 1e12)) n = 0; const o = { v: n % 100 }; if (o.v > V_STATUA) o.v = 0; POSTI.forEach(([k], i) => { const x = floor(n / K[i]) % 100; o[k] = x <= ACCESSORI[k].length ? x : 0; }); return o; }
+export function leggiStile(ab) { let n = floor(+ab || 0); if (!(n > 0 && n < 1e12)) n = 0; const o = { v: n % 100 }; if (o.v > V_MAX) o.v = 0; POSTI.forEach(([k], i) => { const x = floor(n / K[i]) % 100; o[k] = x <= ACCESSORI[k].length ? x : 0; }); return o; }
 export const scriviStile = o => POSTI.reduce((a, [k], i) => a + (o[k] || 0) * K[i], o.v || 0);
 export const stilePulito = ab => scriviStile(leggiStile(ab));
 export const accDi = ab => { const s = leggiStile(ab), o = {}; for (const [k] of POSTI) if (s[k]) o[k] = ACCESSORI[k][s[k] - 1].id; return o; };
@@ -96,5 +98,18 @@ export function perCorpo(acc, J, davanti, dietro) {
   if (b === 'ali' || b === 'pipistrello') { const S = nuovo('petto'), z = dietro(0, Y(1.30), .0)[2] - .012; for (const q of [1, -1]) { if (b === 'ali') for (let k = 0; k < 3; k++) for (let i = 0; i < 6 - k; i++) { const a = .95 - i * .34 - k * .10, L = (.34 - i * .028 - k * .07) * s; S.sfe(1, q * (.05 * s + cos(a) * L * .55), Y(1.33) + sin(a) * L * .55, z - .022 - k * .012, k % 2 ? '#eef2fb' : '#ffffff', { s: [L * .56, .034 * s, .014], rz: q > 0 ? a : PI - a, lati: 12 }); } else { S.tubo([[q * .03 * s, Y(1.30), z], [q * .20 * s, Y(1.50), z - .03], [q * .44 * s, Y(1.44), z - .05]], .012, '#3a2f4a'); S.piatto([[.02, -.03], [.03, .03], [.20, .21], [.33, .20], [.50, .10], [.40, .04], [.40, -.10], [.29, -.06], [.23, -.22], [.15, -.11], [.06, -.16]].map(e => [e[0] * q * s, e[1] * s]), .010, 0, Y(1.30), z - .036, '#5a3f7a', { centro: [q * .20 * s, .04 * s] }); for (const [x1, y1] of [[.50, .10], [.40, -.10], [.23, -.22]]) S.tubo([[q * .20 * s, Y(1.30) + .20 * s, z - .030], [q * x1 * s, Y(1.30) + y1 * s, z - .044]], .0065, '#3a2f4a'); } } }
   if (b === 'guscio') { const S = nuovo('petto'), z = dietro(0, Y(1.22), .0)[2]; S.sfe(1, 0, Y(1.22), z - .02, '#4fa05a', { s: [.17 * s, .20 * s, .085 * s], lati: 20 }).toro(1, .10, 0, Y(1.22), z - .016, '#f2e2b0', { s: [.172 * s, .202 * s, .16 * s], lati: 28 }); for (const [x, y] of [[0, 0], [.09, .06], [-.09, .06], [.09, -.07], [-.09, -.07], [0, .13], [0, -.13]]) S.sfe(.034 * s, x * s, Y(1.22) + y * s, z - .02 - .074 * s * sqrt(max(.1, 1 - (x / .17) ** 2 - (y / .20) ** 2)), '#3a7f48', { s: [1.05, 1.05, .45], lati: 10 }); }
   return O;
+}
+/* ---------- da fumare: niente marchi ---------- */
+/** la sigaretta rollata, all'angolo della bocca (in unità della testa; q: 1 a sinistra, -1 a destra). fine: la punta accesa */
+export function drummino(Tt, q, oro) {
+  const S = new Solidi(), x = q * .0150, y = Tt.Yb + .0010, z = Tt.davanti(x, y) - .0050, d = [q * .30, -.13, .945], P = t => [x + d[0] * t, y + d[1] * t + .10 * t * t * 8, z + d[2] * t], L = .060, C = oro ? ['#f0d080', '#d9a83a', '#fff1c0'] : ['#f3ead6', '#b8b0aa', '#ff6a24'];
+  S.tubo([P(0), P(.018), P(.036), P(L - .010)], u => .0046 + .0008 * sin(u * 5 + .6), C[0], { H: 9 }).tubo([P(L - .011), P(L - .004), P(L)], u => .0052 - .0004 * u, C[1], { H: 9 }).sfe(.0050, ...P(L - .0005), C[2], { lati: 9 }).tubo([P(.0100), P(.0125)], .0052, oro ? C[1] : '#d9cdb4', { H: 9 });
+  return { S, fine: P(L + .004) };
+}
+/** lo scaldatabacco con lo stick, stretto nel pugno: asse = verso il pollice, c = centro del pugno (in metri) */
+export function scaldatabacco(c, asse, s, oro) {
+  const S = new Solidi(), P = t => [c[0] + asse[0] * t * s, c[1] + asse[1] * t * s, c[2] + asse[2] * t * s], C = oro ? ['#e8b53a', '#b9801c', '#fff1c0', '#d9a83a'] : ['#3f7fb8', '#1f3a5a', '#fbf7ef', '#ffb03a'];
+  S.tubo([P(-.066), P(-.062), P(-.020), P(.030), P(.060), P(.063)], u => (u < .03 || u > .97 ? .0108 : .0132) * s, C[0], { tipo: 3, H: 12 }).tubo([P(.0635), P(.066)], .0112 * s, C[1], { tipo: 4, H: 12 }).sfe(.0045 * s, ...P(-.066), C[1], { lati: 8 }).tubo([P(.066), P(.084), P(.106)], .0076 * s, C[2], { H: 9 }).tubo([P(.0885), P(.0925)], .0081 * s, C[3], { H: 9 });
+  return { S, fine: P(.108) };
 }
 export const GUANTONI = { guantoni: '#d2222e', guantoniB: '#2f6fe0', guantoniO: '#f0c04a' };

@@ -3,10 +3,15 @@
 // - dentro Claude: la capacità `room` della pagina
 // Durante lo scontro ogni telefono simula da sé e riavvolge di qualche fotogramma quando arrivano i comandi dell'altro.
 import { avanza, copia, impronta, TUTTI } from './sim.js';
+import { stilePulito } from './accessori.js';
 // cambia quando cambiano le regole dello scontro: versioni diverse non si incontrano, altrimenti vedrebbero scontri diversi
-export const REGOLE = '1.8';
+export const REGOLE = '1.9';
 const SERVER = window.MZT_SERVER || ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.emqx.io:8084/mqtt'], LET = 'BCDFGHLMNPRSTVZ', enc = new TextEncoder(), dec = new TextDecoder();
 export const uid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
+/* Il telefono è in secondo piano? Nelle app sulla schermata Home di iPhone la pagina a volte resta segnata come nascosta anche mentre la si usa,
+   e agli altri risulterebbe assente: se il disegno continua a essere chiamato vuol dire che è in vista. */
+let battito = -1e9, andata = false; export const inVista = () => { battito = performance.now(); }, nascosta = () => typeof document !== 'undefined' && (document.hidden || andata) && performance.now() - battito > 1500;
+if (typeof document !== 'undefined' && typeof addEventListener === 'function') { document.addEventListener('visibilitychange', () => { andata = false; if (document.hidden) battito = -1e9; }, true); addEventListener('pagehide', () => { andata = true; battito = -1e9; }, true); addEventListener('pageshow', () => { andata = false; }, true); }
 const lettera = L => L[Math.floor(Math.random() * L.length)], ora = () => Date.now();
 /** Codice di una stanza: quelli dei tornei cominciano per T, le sfide a due mai. */
 export const codice = (torneo = false) => (torneo ? 'T' : lettera(LET.replace('T', ''))) + lettera(LET) + lettera(LET) + lettera(LET), LETTERE = LET;
@@ -53,9 +58,9 @@ export class Posta {
 let posta = null, chiudiP = 0; const usaPosta = () => { clearTimeout(chiudiP); return posta ||= new Posta(); }, rendiPosta = () => { clearTimeout(chiudiP); chiudiP = setTimeout(() => { if (posta && !posta.temi.size) { posta.chiudi(); posta = null; } }, 30000); };
 
 /** Il canale su cui ci si parla. riceve(m): messaggi; fatto(chiave, x): cose che restano scritte anche se chi le ha dette non c'è più. */
-export async function canale(nome, { riceve, fatto = () => {}, vivo = () => {} }, P0) {
-  if (!P0 && window.claude && window.claude.use) { const r = await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(() => q(null), 9000))]); if (!r) throw new Error('claude'); const room = await r.join('mzt' + REGOLE.replace('.', '') + '-' + nome.toLowerCase()); room.on('m', m => { if (!m.sameTab) riceve(m.data); }); return { server: false, ok: true, rtt: 120, emetti: m => { room.emit('m', m).catch(() => {}); }, ritieni() {}, chiudi() { try { room.leave && room.leave(); } catch (e) { /* già fuori */ } } }; }
-  const P = P0 || usaPosta(), t = 'mazzate-gioco/' + REGOLE + '/' + nome; let chiuso = false; P.apri(t, (k, s) => { if (chiuso) return; try { if (k === 'm') riceve(JSON.parse(s)); else if (k.startsWith('f/')) fatto(k.slice(2), s ? JSON.parse(s) : null); } catch (e) { /* messaggio rovinato */ } }, su => { if (!chiuso && su) vivo(); });
+export async function canale(nome, { riceve, fatto = () => {}, vivo = () => {}, sempre = 0 }, P0) { // sempre: vale anche tra versioni diverse del gioco
+  if (!P0 && window.claude && window.claude.use) { const r = await Promise.race([window.claude.use('room'), new Promise(q => setTimeout(() => q(null), 9000))]); if (!r) throw new Error('claude'); const room = await r.join('mzt' + (sempre ? '' : REGOLE.replace('.', '')) + '-' + nome.toLowerCase()); room.on('m', m => { if (!m.sameTab) riceve(m.data); }); return { server: false, ok: true, rtt: 120, emetti: m => { room.emit('m', m).catch(() => {}); }, ritieni() {}, chiudi() { try { room.leave && room.leave(); } catch (e) { /* già fuori */ } } }; }
+  const P = P0 || usaPosta(), t = 'mazzate-gioco/' + (sempre ? 'progressi' : REGOLE) + '/' + nome; let chiuso = false; P.apri(t, (k, s) => { if (chiuso) return; try { if (k === 'm') riceve(JSON.parse(s)); else if (k.startsWith('f/')) fatto(k.slice(2), s ? JSON.parse(s) : null); } catch (e) { /* messaggio rovinato */ } }, su => { if (!chiuso && su) vivo(); });
   const fine = ora() + 10000; while (!P.ok && ora() < fine) await new Promise(q => setTimeout(q, 80)); if (!P.ok) { P.lascia(t); if (!P0) rendiPosta(); throw new Error('rete'); }
   return { server: true, get ok() { return P.ok; }, get rtt() { return P.rtt; }, emetti: (m, quanti) => P.manda(t + '/m', JSON.stringify(m), false, quanti), ritieni: (k, x) => P.manda(t + '/f/' + k, x === null ? '' : JSON.stringify(x), true), chiudi() { if (chiuso) return; chiuso = true; P.lascia(t); if (!P0) rendiPosta(); } };
 }
@@ -84,10 +89,10 @@ export async function entra(cod, io, su, o = {}, P0) {
   const riceve = async m => {
     if (chiuso || !m || typeof m !== 'object' || m.f === id && m.n === n || typeof m.f !== 'string' || m.f.length > 12 || m.i && nuovo(m.i)) return; if (o.con && m.f !== o.con) { if (o.lato !== undefined && ['gs', 'gx'].includes(m.k)) su.msg(m.k, m.d, m.f); return; } if (m.f === id) return; if (m.a && m.a !== id) return;
     if (o.spett) { if (!m.k.startsWith('_')) su.msg(m.k, m.d, m.f); return; }
-    if (m.k === '_p') { const d = m.d || {}; if (altro && altro.id !== m.f && ora() - visto < 5000) { if (d.a !== id) grezzo('_pieno', 0, m.f); return; } const cambiato = altro && (altro.id !== m.f || altro.n !== m.n); if (cambiato) via(); const primo = !altro; altro = { id: m.f, n: m.n, t: +d.t || 0, nome: String(d.nome || 'Avversario').slice(0, 14), pg: String(d.pg || '').slice(0, 14), ab: d.ab ? 1 : 0, pronto: !!d.pronto, via: !!d.via }; visto = ora(); if (primo) { polso(); tentD = 0; if (!ospite()) { ultD = ora(); rtc(true).catch(() => {}); } } su.pari(altro); return; }
+    if (m.k === '_p') { const d = m.d || {}; if (altro && altro.id !== m.f && ora() - visto < 5000) { if (d.a !== id) grezzo('_pieno', 0, m.f); return; } const cambiato = altro && (altro.id !== m.f || altro.n !== m.n); if (cambiato) via(); const primo = !altro; altro = { id: m.f, n: m.n, t: +d.t || 0, nome: String(d.nome || 'Avversario').slice(0, 14), pg: String(d.pg || '').slice(0, 14), ab: stilePulito(d.ab), pronto: !!d.pronto, via: !!d.via }; visto = ora(); if (primo) { polso(); tentD = 0; if (!ospite()) { ultD = ora(); rtc(true).catch(() => {}); } } su.pari(altro); return; }
     if (m.k === '_pieno') { if (!altro) su.stato('piena'); return; } if (!altro || m.f !== altro.id || m.n !== altro.n) return; visto = ora(); if (m.k === '_x') { via(); return; }
     try { if (m.k === '_o') { await rtc(false); if (!pc) return; const p = pc; await p.setRemoteDescription({ type: 'offer', sdp: String(m.d.s) }); desc = true; const a = await p.createAnswer(); await p.setLocalDescription(a); grezzo('_a', { s: a.sdp }); for (const c of cand.splice(0)) p.addIceCandidate(c).catch(() => {}); } else if (m.k === '_a' && pc) { await pc.setRemoteDescription({ type: 'answer', sdp: String(m.d.s) }); desc = true; for (const c of cand.splice(0)) pc.addIceCandidate(c).catch(() => {}); } else if (m.k === '_c') { if (pc && desc) pc.addIceCandidate(m.d).catch(() => {}); else cand.push(m.d); } else if (!m.k.startsWith('_')) su.msg(m.k, m.d); } catch (e) { console.warn('rete', e); } };
-  let stato = { ...io, t: t0 }; const nascosto = () => typeof document !== 'undefined' && document.hidden, polso = () => { if (!o.spett) grezzo('_p', { ...stato, a: altro && altro.id, ...(nascosto() ? { via: 1 } : {}) }); };
+  let stato = { ...io, t: t0 }; const polso = () => { if (!o.spett) grezzo('_p', { ...stato, a: altro && altro.id, ...(nascosta() ? { via: 1 } : {}) }); };
   ch = await canale(cod, { riceve, vivo: () => polso() }, P0); polso(); setTimeout(() => !chiuso && polso(), 500);
   let giro = ora(); const batt = setInterval(() => { const q = ora(); if (q - giro > 4000) visto = Math.max(visto, q - 3000); giro = q; /* ero io fermo, non l'altro */ polso(); if (aperto()) try { dc.send(JSON.stringify({ i: uid(), f: id, n, k: '_v' })); } catch (e) { /* si vedrà */ } if (altro && q - visto > (o.pazienza ? o.pazienza() : 14000)) { via(); return; } if (altro && !ospite() && !aperto() && tentD < 5 && q - ultD > 6000) { tentD++; ultD = q; rtc(true).catch(() => {}); } }, 1500);
   const bye = e => { if (e && e.persisted) polso(); else grezzo('_x'); }, visib = () => polso(); if (typeof addEventListener === 'function') addEventListener('pagehide', bye); if (typeof document !== 'undefined') document.addEventListener('visibilitychange', visib);
@@ -96,9 +101,9 @@ export async function entra(cod, io, su, o = {}, P0) {
 
 /** Scontro sincronizzato con riavvolgimento. lato: 0 o 1 (chi sono io); seme: numero dello scontro, uguale per tutti e due.
  *  Ogni messaggio dice fin dove ho ricevuto e porta tutti i comandi che l'altro non ha ancora confermato: nessun buco può restare. */
-const INIZIO = 2;
+const INIZIO = 2, CERTI = new Set(['ko', 'tempo', 'vince', 'fine']);
 export class Sincro {
-  constructor(S, lato, st, seme = 0) { this.S = S; this.l = lato; this.st = st; this.seme = seme; this.mie = new Map(); this.sue = new Map(); this.usate = new Map(); this.foto = new Map(); this.impr = new Map(); for (let f = 0; f <= INIZIO; f++) { this.mie.set(f, 0); this.sue.set(f, 0); } this.um = this.ult = this.conf = INIZIO; this.rit = st.diretto ? 2 : 4; this.max = 20; this.suoF = 0; this.suoV = 0; this.mioV = 0; this.lag = 0; this.f0 = S.f; this.giri = 0; this.salta = 0; this.ferma = 0; this.uio = -1; this.uS = 0; this.fine = null; }
+  constructor(S, lato, st, seme = 0) { this.S = S; this.l = lato; this.st = st; this.seme = seme; this.mie = new Map(); this.sue = new Map(); this.usate = new Map(); this.foto = new Map(); this.impr = new Map(); for (let f = 0; f <= INIZIO; f++) { this.mie.set(f, 0); this.sue.set(f, 0); } this.um = this.ult = this.conf = INIZIO; this.rit = st.diretto ? 2 : 4; this.max = 20; this.suoF = 0; this.suoV = 0; this.mioV = 0; this.lag = 0; this.f0 = S.f; this.giri = 0; this.salta = 0; this.ferma = 0; this.uio = -1; this.uS = 0; this.fine = null; this.evs = new Map(); this.detti = new Map(); }
   get f() { return this.S.f - this.f0; }
   ricevi(k, d) {
     if (!d || typeof d !== 'object') return;
@@ -112,14 +117,20 @@ export class Sincro {
   rimetti(c, s) { if (c < this.ult - 90 || c > this.um + 1) return; const fin = this.f, x = copia(s); for (const k in x) this.S[k] = x[k]; this.S.f = c + this.f0; for (const M of [this.foto, this.impr]) for (const k of [...M.keys()]) if (k >= c) M.delete(k); for (let f = c; f < fin; f++) { this.foto.set(f, copia(this.S)); this.passo(f); } }
   riavvolgi(da) { const fin = this.f, s = this.foto.get(da); if (!s) return; const c = copia(s); for (const k in c) this.S[k] = c[k]; for (let f = da; f < fin; f++) { this.foto.set(f, copia(this.S)); this.passo(f); } }
   suaDi(f) { if (this.sue.has(f)) return this.sue.get(f); return (this.sue.get(this.ult) || 0) & 15; } // finché non arriva, si immagina che tenga la direzione
-  passo(f) { const a = this.mie.get(f) || 0, b = this.suaDi(f); this.usate.set(f, b); if (this.l === 0) avanza(this.S, a, b); else avanza(this.S, b, a); }
+  passo(f) { const a = this.mie.get(f) || 0, b = this.suaDi(f); this.usate.set(f, b); if (this.l === 0) avanza(this.S, a, b); else avanza(this.S, b, a); if (this.S.ev.length) this.evs.set(f, this.S.ev.slice()); else this.evs.delete(f); }
+  /* Cosa mostrare e far sentire. Un comando dell'altro che arriva tardi fa rifare qualche fotogramma: quello che è successo lì va raccontato lo stesso,
+     ma una volta sola. K.O. e fine del tempo si annunciano solo quando sono sicuri, cioè con i comandi veri di tutti e due. */
+  racconta(f) {
+    const L = []; for (const g of [...this.evs.keys()].sort((a, b) => a - b)) { if (g < f - 60) { this.evs.delete(g); continue; }
+      for (const e of this.evs.get(g)) { const k = e[0], lunga = /^(furia|presa)/.test(e[7] || ''), c = k + '|' + (e[1] ?? '') + '|' + (k === 'colpo' ? (e[7] || '') + '|' + (lunga ? e[3] : '') : k === 'mossa' ? e[2] : ''); let D = this.detti.get(c); if (!D) this.detti.set(c, D = []); if (D.some(u => Math.abs(g - u) <= (lunga ? 3 : 8)) || CERTI.has(k) && g > this.ult) continue; D.push(g); if (D.length > 24) D.shift(); L.push(e); } }
+    return L; }
   invia() { const v = []; for (let q = Math.max(this.conf + 1, this.um - 119); q <= this.um; q++) v.push(this.mie.get(q) || 0); this.st.manda('i', [this.seme, this.um, this.f, this.ult, Math.round(this.mioV * 10) / 10, ...v]); }
   /** prova ad avanzare di un fotogramma; restituisce gli eventi oppure null se deve aspettare l'altro */
   tick(io) {
     const f = this.f; io &= TUTTI; const pr = f - this.ult; this.lag += (Math.max(0, pr) - this.lag) * .02; if (f % 90 === 0) { if (this.lag > 7 && this.rit < 8) this.rit++; else if (this.lag < 2.5 && this.rit > 2) this.rit--; }
     const m = f + this.rit; let nuovo = io !== this.uio; this.uio = io; while (this.um < m) this.mie.set(++this.um, io); if (++this.giri % (this.st.diretto ? 1 : 3) === 0 || nuovo) this.invia();
     if (pr > this.max) { this.ferma++; return null; } this.ferma = 0; this.mioV += (f - this.suoF - this.mioV) * .1; if ((this.mioV - this.suoV) / 2 > 1.2 && ++this.salta % 7 === 0) return null; // chi è davvero in anticipo rallenta un filo
-    this.foto.set(f, copia(this.S)); this.passo(f); const ev = this.S.ev.slice(); const c = Math.min(this.ult + 1, this.f - 1), h = c - c % 60; if (h > 0 && !this.impr.has(h) && this.foto.has(h)) { const x = impronta(this.foto.get(h)); this.impr.set(h, x); this.st.manda('h', [this.seme, h, x]); if (this.suoH && this.suoH[0] === h && this.suoH[1] !== x && this.l === 0) this.riallinea(); }
+    this.foto.set(f, copia(this.S)); this.passo(f); const ev = this.racconta(f); const c = Math.min(this.ult + 1, this.f - 1), h = c - c % 60; if (h > 0 && !this.impr.has(h) && this.foto.has(h)) { const x = impronta(this.foto.get(h)); this.impr.set(h, x); this.st.manda('h', [this.seme, h, x]); if (this.suoH && this.suoH[0] === h && this.suoH[1] !== x && this.l === 0) this.riallinea(); }
     const lim = Math.min(this.ult, f, this.conf) - 100; for (const M of [this.foto, this.usate, this.mie, this.sue]) for (const k of M.keys()) { if (k < lim) M.delete(k); else break; } return ev;
   }
 }

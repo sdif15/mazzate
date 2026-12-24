@@ -3,7 +3,8 @@ import * as T from '../lib/three.module.min.js';
 import { LUCE } from './materiali.js';
 /** Taglio: ciò che sta tra la telecamera e i lottatori non si disegna. */
 export const TAGLIO = { value: 0 };
-const CUT = 'if(uTaglio>0. && vP.y>.06 && distance(cameraPosition.xz,vP.xz)<uTaglio) discard;';
+/* quello che sta fra la telecamera e i lottatori si dissolve a puntini, invece di essere tagliato di netto */
+export const CUT = 'if(uTaglio>0. && vP.y>.06){ float q=(distance(cameraPosition.xz,vP.xz)-uTaglio)/.55; if(q<1.&&q<fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))) discard; }';
 const c3 = h => { const n = parseInt(h.slice(1), 16); return [n >> 16, n >> 8 & 255, n & 255]; };
 
 export class Pezzi {
@@ -43,5 +44,7 @@ export function matTela(tex, o = {}) {
     fragmentShader: `varying vec2 vU; varying vec3 vN, vP; uniform sampler2D map; uniform vec3 uDir,uChiave,uOmbra,uNebbia,faro; uniform vec2 uNebD; uniform float luce,raggio,faroK,alfa,uTaglio; ${NEB}
 void main(){ ${CUT} vec4 t=texture2D(map,vU); vec3 n=normalize(vN); float l=dot(n,uDir)*.5+.5; vec3 c=t.rgb*mix(mix(uOmbra,uChiave,smoothstep(.30,.70,l)*.8+.2*l),vec3(1.05),luce); float r=length(vP.xz); if(raggio>0.) c*=mix(1.,.55,smoothstep(raggio*.55,raggio*1.7,r)); c+=t.rgb*faro*faroK*(1.-smoothstep(0.,6.5,r)); gl_FragColor=vec4(nebbia(c,length(cameraPosition-vP)),t.a*alfa); }` });
 }
-export function tela(w, h, fn) { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); g.lineCap = g.lineJoin = 'round'; fn(g, w, h); return new T.CanvasTexture(c); }
+/* con la grafica leggera le immagini grandi della scena sono la metà per lato: un quarto della memoria, e il telefono ha meno motivi per chiudere il 3D */
+let RID = 1; export const riduci = k => { RID = k; };
+export function tela(w, h, fn) { const c = document.createElement('canvas'), k = w * h > 2e5 ? RID : 1; c.width = Math.round(w * k); c.height = Math.round(h * k); const g = c.getContext('2d'); if (k !== 1) g.scale(k, k); g.lineCap = g.lineJoin = 'round'; fn(g, w, h); return new T.CanvasTexture(c); }
 export const sfuma = (g, x0, y0, x1, y1, ...s) => { const q = g.createLinearGradient(x0, y0, x1, y1); s.forEach(([t, c]) => q.addColorStop(t, c)); return q; };

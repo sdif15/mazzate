@@ -60,6 +60,20 @@ const naturale = (M, d, q) => { const x = d[0] * q, y = d[1], z = d[2], v = [1, 
 /** Limiti delle articolazioni, in gradi. Li ho presi dalle registrazioni di atleti veri, con poco margine. */
 export const LIMITI = { gomito: [-60, 60], coscia: [-44, 44], piedeGinocchio: 34, caviglia: [-34, 62], tallone: 36, collo: 68, busto: [[-34, 62], [-52, 52], [-34, 34]], polso: 95 };
 
+/* ---------- braccia e mani restano fuori dal corpo ----------
+   La sagoma (corpo.js) dice, quota per quota, quanto sporgono tronco e testa in ogni direzione. */
+const VIA = [0, 0, 1], ramp = t => t <= 0 ? 0 : t >= 1 ? 1 : t * t * (3 - 2 * t), MOLLE = .007, PG2 = Math.PI * 2; // MOLLE: quanto può affondare, come sulla stoffa
+const raggio = (G, j, fj, a) => { a = a / PG2 * G.m; a -= Math.floor(a / G.m) * G.m; const i = a | 0, fi = a - i, i0 = i % G.m, i1 = (i + 1) % G.m, q = G.r, o = j * G.m, u = o + G.m; return (q[o + i0] * (1 - fi) + q[o + i1] * fi) * (1 - fj) + (q[u + i0] * (1 - fi) + q[u + i1] * fi) * fj; };
+/* di quanto va spostato un punto largo r per uscire dalla sagoma (coordinate a riposo); in VIA la direzione.
+   Un braccio gira attorno al corpo, non ci passa attraverso: chi è dentro esce dalla parte di quel braccio.
+   q: 1 sinistro, -1 destro, 0 non importa · u: 0 gomito, 1 mano · av: quanto preferisce uscire davanti */
+function entra(G, x, y, z, r, q, u, av) {
+  const v = (y - G.y0) / G.dy; if (v <= 0 || v >= G.n - 1) return 0; const Z = z - G.z0, h = hypot(x, Z); if (h > .45) return 0;
+  const j = v | 0, fj = v - j; let a = h > .002 ? Math.atan2(x, Z) : 0; const bordo = min(1, v, G.n - 1 - v), R = raggio(G, j, fj, a), fondo = (R + r - h) * min(1, R / .05); if (fondo <= 0) return 0;
+  if (q) { let f = a * q / D; if (f < 0 && Z < -.35 * R) f += 360; const lo = 10 - 50 * u, hi = 190 + 25 * u, w = ramp(fondo / .06); if (f < lo) f += (lo - f) * w; else if (f > hi) f += (hi - f) * w; if (av && f < 100) f += (25 * u - f) * av * w; const b = f * D * q, dx = sin(b), dz = cos(b), pd = x * dx + Z * dz, R2 = (b === a ? R : raggio(G, j, fj, b)) + r, l = -pd + sqrt(max(0, R2 * R2 - (h * h - pd * pd))); VIA[0] = dx; VIA[1] = 0; VIA[2] = dz; return min(.30, max(0, l)) * bordo; }
+  VIA[0] = sin(a); VIA[1] = 0; VIA[2] = cos(a); return fondo * bordo;
+}
+
 export class Scheletro {
   constructor(J) {
     this.J = J; this.o = OSSA.map(() => [0, 0, 0]); this.R = OSSA.map(() => [1, 0, 0, 0, 1, 0, 0, 0, 1]); this.brac = J.up + J.fo; this.gam = J.cos + J.sti; this.catena = null; this.riposo = OSSA.map(n => J[n]);
@@ -68,6 +82,7 @@ export class Scheletro {
   /** Calcola origine e rotazione di ogni osso nello spazio della figura (piedi a terra = y 0, davanti = +z).
       Ogni articolazione resta dentro i suoi limiti; `mis`, se c'è, raccoglie di quanto li avrebbe superati. */
   risolvi(p, mis = null, tempo = 0) {
+    if (this.J.tiene) p[this.tiene === 'L' ? 45 : 46] = 0; // chi tiene qualcosa in mano non la apre
     const { J, o, R, brac, gam, L } = this, s = J.s, LM = LIMITI, lim = (n, v, a, b) => { const w = morso(v, a, b); if (mis) mis[n] = max(mis[n] || 0, Math.abs(v - w)); return w; }, tondo = (n, v, a, b) => { const w = cerchio(v, a, b); if (mis) { v -= 360 * Math.round(v / 360); mis[n] = max(mis[n] || 0, Math.min(Math.abs(v - w), 360 - Math.abs(v - w))); } return w; };
     const gp = Math.abs(p[3] - 360 * Math.round(p[3] / 360)), gr = Math.abs(p[5] - 360 * Math.round(p[5] / 360)), aria = morso((max(gp, gr) - 18) / 22, 0, 1); // corpo sdraiato o a testa in giù: i piedi non poggiano
     // gomiti e ginocchia non possono girare all'improvviso: al massimo un tanto per fotogramma (solo quando si passa `tempo`)
@@ -84,17 +99,7 @@ export class Scheletro {
     const set = (b, pos, rot) => { o[O[b]] = pos; R[O[b]] = rot; };
     set('bacino', B, P); const V = piu(B, app(P, meno(J.vita, J.bacino))); set('vita', V, T1); const C = piu(V, app(T1, meno(J.petto, J.vita))); set('petto', C, T2);
     const K = piu(C, app(T2, meno(J.collo, J.petto))), RK = mezzo(T2, H, .45); set('collo', K, RK); const E = piu(K, app(RK, meno(J.testa, J.collo))); set('testa', E, H); const sta = piu(E, app(H, meno(J.C, J.testa))); this.C = sta;
-    for (const [k, i, ie, ig, q] of [['L', 15, 21, 43, 1], ['R', 18, 24, 44, -1]]) {
-      const cl = piu(C, app(T2, meno(J['clav' + k], J.petto))), v = [p[i], p[i + 1], p[i + 2]], n = hypot(...v) || 1, S0 = piu(C, app(T2, meno(J['bra' + k], J.petto)));
-      const av = .034 * s * max(0, n - .45) / .55, S = [S0[0] + v[0] / n * av, S0[1] + (v[1] / n) * av + max(0, v[1]) * .03 * s, S0[2] + v[2] / n * av];
-      set('clav' + k, cl, mul(base(un(app(T2, meno(J['bra' + k], J['clav' + k]))), orto(app(T2, [0, 0, 1]), un(app(T2, meno(J['bra' + k], J['clav' + k])))), un(meno(S, cl)), orto(app(T2, [0, 0, 1]), un(meno(S, cl)))), T2));
-      // il gomito gira attorno alla linea spalla-mano, ma solo quanto può farlo una spalla vera
-      const dir = un(v), nat = orto(app(T2, naturale(NATURA.gomito, app(T2t, dir), q)), dir), vuole = orto([p[ie], p[ie + 1], p[ie + 2]], dir), fi = frena('b' + k, tondo('gomito', angolo(nat, vuole, dir) / D * q, ...LM.gomito)) * q * D, polo = ruotaAttorno(nat, dir, fi);
-      let tar = piu(S, v, brac * min(1, .998 / n)); if (aria > 0) { const w = piu(B, app(G, meno(tar, B))); if (w[1] < .05) tar = piu(tar, app(tr(G), [0, 1, 0]), .05 - w[1]); }
-      const [el, d, e] = this.due(S, tar, J.up, J.fo, polo);
-      const N = cr(d, e), f = un(meno(this.fine, el)), ef = cr(N, f), roll = lim('polso', p[ig], -LM.polso, LM.polso) * D * q, m = L[k];
-      set('bra' + k, S, base(m.a, m.ae, d, e)); set('ava' + k, el, base(m.a, m.ae, f, ruotaAttorno(ef, f, -roll * .5))); const RM = base(m.a, m.ae, f, ruotaAttorno(ef, f, -roll)); set('man' + k, this.fine, RM); set('pal' + k, this.fine, RM);
-    }
+    this.fr = { p: T2t, v: tr(T1), b: Pt, h: tr(H) }; this.avL = null;
     for (const [k, i, ik, ip, q] of [['L', 27, 33, 39, 1], ['R', 30, 36, 41, -1]]) {
       const A = piu(B, app(P, meno(J['cos' + k], J.bacino))), m = L[k], su = max(aria, p[i + 1] > .08 ? min(1, (p[i + 1] - .08) / .16) : 0); let yaw = p[ip + 1], polo = app(eul(0, p[7] * D * .55, 0), [p[ik], p[ik + 1], p[ik + 2]]), kn, d, e;
       // piede a terra: il ginocchio va dalla parte della punta
@@ -107,10 +112,48 @@ export class Scheletro {
       const W = eul(pit[k] * D, yaw * D, 0), RS = R[O['sti' + k]], pa = su ? morso(p[ip], ...LM.caviglia) : 0; // piede a terra: piatto; in aria: segue la gamba
       set('pie' + k, this.fine, su ? mezzo(W, mul(RS, eul(pa * D, morso(p[ip + 1] * .2, -14, 14) * D, 0)), su) : W);
     }
+    for (const [k, i, ie, ig, q] of [['L', 15, 21, 43, 1], ['R', 18, 24, 44, -1]]) {
+      const cl = piu(C, app(T2, meno(J['clav' + k], J.petto))), v = [p[i], p[i + 1], p[i + 2]], n = hypot(...v) || 1, S0 = piu(C, app(T2, meno(J['bra' + k], J.petto)));
+      const av = .034 * s * max(0, n - .45) / .55, S = [S0[0] + v[0] / n * av, S0[1] + (v[1] / n) * av + max(0, v[1]) * .03 * s, S0[2] + v[2] / n * av];
+      set('clav' + k, cl, mul(base(un(app(T2, meno(J['bra' + k], J['clav' + k]))), orto(app(T2, [0, 0, 1]), un(app(T2, meno(J['bra' + k], J['clav' + k])))), un(meno(S, cl)), orto(app(T2, [0, 0, 1]), un(meno(S, cl)))), T2));
+      // il gomito gira attorno alla linea spalla-mano, ma solo quanto può farlo una spalla vera
+      const dir = un(v), nat = orto(app(T2, naturale(NATURA.gomito, app(T2t, dir), q)), dir), vuole = orto([p[ie], p[ie + 1], p[ie + 2]], dir), fi = frena('b' + k, tondo('gomito', angolo(nat, vuole, dir) / D * q, ...LM.gomito)) * q * D, polo = ruotaAttorno(nat, dir, fi);
+      let tar = piu(S, v, brac * min(1, .998 / n)); if (aria > 0) { const w = piu(B, app(G, meno(tar, B))); if (w[1] < .05) tar = piu(tar, app(tr(G), [0, 1, 0]), .05 - w[1]); }
+      let [el, d, e] = this.due(S, tar, J.up, J.fo, polo);
+      if (J.tro && this.scansa !== false) { // se gomito, avambraccio o mano entrano nel corpo si spostano quanto basta per uscirne
+        const Q = (this.cor ||= {})[k] ||= [0, 0, 0, 0], lun = .056 * s, aperta = p[i === 15 ? 45 : 46] > .5, [ra, rg, rp, rm] = J.rb, tar0 = tar; let fg = 0, fatto = 0;
+        const piega = (T, g) => { let w = meno(T, S); const n1 = hypot(...w); if (n1 > brac * .998) { w = piu([0, 0, 0], w, brac * .998 / n1); T = piu(S, w); } const d2 = un(w), n2 = orto(app(T2, naturale(NATURA.gomito, app(T2t, d2), q)), d2); [el, d, e] = this.due(S, T, J.up, J.fo, ruotaAttorno(n2, d2, fi + g)); return T; };
+        for (let giri = 0; giri < 7; giri++) {
+          const f = un(meno(this.fine, el)); let pm = 0, pg = 0; const M = [0, 0, 0], N = [0, 0, 0];
+          const prova = (w, r, u) => { const t = this.urto(w, r - MOLLE, q, u, k === 'R'); if (t <= .002) return; const v = this.via; if (t * u > pm) { pm = t * u; for (let j = 0; j < 3; j++) M[j] = v[j] * pm; } if (t * (1 - u) > pg) { pg = t * (1 - u); for (let j = 0; j < 3; j++) N[j] = v[j] * pg; } };
+          for (const t of [.60, .82]) { const w = piu(S, meno(el, S), t), q0 = this.urto(w, ra * .8 - MOLLE * 2.5, q, 0, false); if (q0 > .001 && q0 * t > pg) { pg = q0 * t; for (let j = 0; j < 3; j++) N[j] = this.via[j] * pg; } }
+          prova(el, rg, 0); for (const t of [.25, .5, .75, 1]) prova(piu(el, f, J.fo * t), rg + (rp - rg) * t, t); prova(piu(el, f, J.fo + lun * (rm > .06 ? 1.1 : .8)), rm, 1); if (aperta) prova(piu(el, f, J.fo + lun * 2.1), .026 * s, 1);
+          if (!pm && !pg) break; fatto = 1; const ax = un(meno(this.fine, S)), g = meno(el, S), l = sc(g, ax), pe = [g[0] - ax[0] * l, g[1] - ax[1] * l, g[2] - ax[2] * l], rag = hypot(...pe);
+          if (pg) { const tg = cr(ax, un(pe)), a = sc(N, tg); if (rag > .02) fg = morso(fg + morso(a / max(.06, rag), -.5, .5), -1.35, 1.35); tar = piu(tar, piu(N, tg, -a), .8); } if (pm) tar = piu(tar, M); tar = piega(tar, fg);
+        }
+        // la correzione arriva morbida, così un braccio non scatta da un fotogramma all'altro
+        if (tempo) { const c = min(1, .42 * tempo), V = [tar[0] - tar0[0], tar[1] - tar0[1], tar[2] - tar0[2], fg]; let diff = 0; for (let j = 0; j < 4; j++) { const n = Q[j] + (V[j] - Q[j]) * c; diff += Math.abs(n - V[j]); Q[j] = n; } if (diff > .002) piega(piu(tar0, Q), Q[3]); else if (!fatto) Q.fill(0); }
+      }
+      const N = cr(d, e), f = un(meno(this.fine, el)), ef = cr(N, f), roll = lim('polso', p[ig], -LM.polso, LM.polso) * D * q, m = L[k];
+      set('bra' + k, S, base(m.a, m.ae, d, e)); set('ava' + k, el, base(m.a, m.ae, f, ruotaAttorno(ef, f, -roll * .5))); const RM = base(m.a, m.ae, f, ruotaAttorno(ef, f, -roll)); set('man' + k, this.fine, RM); set('pal' + k, this.fine, RM); set('ogg' + k, this.fine, RM); this['av' + k] = [el, this.fine, f];
+    }
+    if (J.fumo && J.fumo.testa) { set('oggL', E, H); set('oggR', E, H); } // la sigaretta sta in bocca: segue la testa
     // rotazione di tutto il corpo attorno al bacino
     if (p[3] || p[4] || p[5]) { for (let b = 0; b < OSSA.length; b++) { o[b] = piu(B, app(G, meno(o[b], B))); R[b] = mul(G, R[b]); } this.C = piu(B, app(G, meno(this.C, B))); }
     for (const c of ['cap1', 'cap2', 'cap3']) { const t = O.testa; o[O[c]] = piu(o[t], app(R[t], meno(J[c], J.testa))); R[O[c]] = R[t]; }
     this.p = p; return this;
+  }
+  /* quanto un punto della figura, largo r, entra in tronco, testa, cosce (e nell'altro braccio); in this.via la direzione per uscirne */
+  urto(w, r, lato = 0, u = 1, altro = false) {
+    const { J, o, R, fr } = this, Y = v => J.vita[1] + (v - 1.05) * (J.petto[1] - J.vita[1]) / .15; let best = 0; const V = this.via ||= [0, 0, 1];
+    const a = app(fr.v, meno(w, o[O.vita])), hy = J.vita[1] + a[1];
+    if (hy > J.tro.y0 - .08 && hypot(a[0], a[2]) < .50) { const wp = ramp((hy - Y(1.12)) / (Y(1.26) - Y(1.12))), wb = ramp((Y(1.06) - hy) / (Y(1.06) - Y(.95))), wv = 1 - wp - wb; let x = 0, y = 0, z = 0; if (wv > 0) { x += (a[0] + J.vita[0]) * wv; y += hy * wv; z += (a[2] + J.vita[2]) * wv; } if (wp > 0) { const c = app(fr.p, meno(w, o[O.petto])); x += (c[0] + J.petto[0]) * wp; y += (c[1] + J.petto[1]) * wp; z += (c[2] + J.petto[2]) * wp; } if (wb > 0) { const c = app(fr.b, meno(w, o[O.bacino])); x += (c[0] + J.bacino[0]) * wb; y += (c[1] + J.bacino[1]) * wb; z += (c[2] + J.bacino[2]) * wb; }
+      const t = entra(J.tro, x, y, z, r, lato, u, 0); if (t > best) { best = t; const m = [0, 0, 0]; for (const [q, b] of [[wv, 'vita'], [wp, 'petto'], [wb, 'bacino']]) if (q > 0) { const e = app(R[O[b]], VIA); m[0] += e[0] * q; m[1] += e[1] * q; m[2] += e[2] * q; } const n = un(m); V[0] = n[0]; V[1] = n[1]; V[2] = n[2]; } }
+    { const c = app(fr.h, meno(w, o[O.testa])), t = hypot(c[0], c[1], c[2]) < .55 ? entra(J.tes, c[0] + J.testa[0], c[1] + J.testa[1], c[2] + J.testa[2], r, lato, u, .5) : 0; if (t > best) { best = t; const e = app(R[O.testa], VIA); V[0] = e[0]; V[1] = e[1]; V[2] = e[2]; } }
+    const tubo = (A, B, ra, rb, k = 1) => { const u = meno(B, A), g = meno(w, A), t = morso(sc(g, u) / (sc(u, u) || 1), 0, 1), e = [g[0] - u[0] * t, g[1] - u[1] * t, g[2] - u[2] * t], h = hypot(...e), q = (ra + (rb - ra) * t + r - h) * k; if (q > best && h > .003) { best = q; V[0] = e[0] / h; V[1] = e[1] / h; V[2] = e[2] / h; } };
+    for (const k of ['L', 'R']) { tubo(o[O['cos' + k]], o[O['sti' + k]], J.rc[0], J.rc[1]); tubo(o[O['sti' + k]], o[O['pie' + k]], J.rc[1], J.rc[1] * .75); }
+    // braccia incrociate: la destra passa davanti alla sinistra
+    if (altro && this.avL) { const [E, F, f] = this.avL, B = piu(F, f, .06 * J.s), g0 = meno(B, E), g = meno(w, E), t0 = morso(sc(g, g0) / (sc(g0, g0) || 1), 0, 1), e = [g[0] - g0[0] * t0, g[1] - g0[1] * t0, g[2] - g0[2] * t0], n = app(R[O.petto], [0, 0, 1]), al = sc(e, n), RR = J.rb[1] + (J.rb[2] - J.rb[1]) * t0 + r - .010, pq = sc(e, e) - al * al; if (al > -.6 * RR && pq < RR * RR) { const l = (sqrt(RR * RR - pq) - al) * morso((al / RR + .6) / .3, 0, 1); if (l > best) { best = min(.14, l); V[0] = n[0]; V[1] = n[1]; V[2] = n[2]; } } } return best;
   }
   /* piega in due: restituisce ginocchio/gomito, direzione del primo osso e verso della piega; `fine` è dove arriva davvero */
   due(A, Tt, a, b, polo) {
@@ -120,7 +163,7 @@ export class Scheletro {
   /** Scrive le matrici per la pelle. ol/or: 0 pugno, 1 mano aperta. */
   scrivi(ossa) {
     const { o, R, riposo } = this, p = this.p;
-    for (let b = 0; b < OSSA.length; b++) { const m = ossa[b].elements, r = R[b], c = riposo[b], q = o[b]; let k = 1; if (b === O.manL) k = p[45] > .5 ? 0 : 1; else if (b === O.palL) k = p[45] > .5 ? 1 : 0; else if (b === O.manR) k = p[46] > .5 ? 0 : 1; else if (b === O.palR) k = p[46] > .5 ? 1 : 0;
+    for (let b = 0; b < OSSA.length; b++) { const m = ossa[b].elements, r = R[b], c = riposo[b], q = o[b]; let k = 1; if (b === O.manL) k = p[45] > .5 ? 0 : 1; else if (b === O.palL) k = p[45] > .5 ? 1 : 0; else if (b === O.manR) k = p[46] > .5 ? 0 : 1; else if (b === O.palR) k = p[46] > .5 ? 1 : 0; else if (b === O.oggL) k = this.tiene === 'L' ? 1 : 0; else if (b === O.oggR) k = this.tiene === 'L' ? 0 : 1;
       m[0] = r[0] * k; m[1] = r[3] * k; m[2] = r[6] * k; m[3] = 0; m[4] = r[1] * k; m[5] = r[4] * k; m[6] = r[7] * k; m[7] = 0; m[8] = r[2] * k; m[9] = r[5] * k; m[10] = r[8] * k; m[11] = 0;
       m[12] = q[0] - (r[0] * c[0] + r[1] * c[1] + r[2] * c[2]) * k; m[13] = q[1] - (r[3] * c[0] + r[4] * c[1] + r[5] * c[2]) * k; m[14] = q[2] - (r[6] * c[0] + r[7] * c[1] + r[8] * c[2]) * k; m[15] = 1; }
   }

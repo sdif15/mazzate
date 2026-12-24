@@ -23,7 +23,7 @@ const T = {
   fro: ['Calcio frontale', { an: 'frontale', s: 14, a: 3, r: 21, lv: 'm', d: 11, c: 1.18, f: .20, bl: -9, ht: 4, ch: 's' }],
   froD: ['Calcio a spinta', { an: 'frontaleD', s: 17, a: 3, r: 25, lv: 'm', d: 17, c: 1.22, f: .45, bl: -13, hk: 'v' }],
   med: ['Calcio al fianco', { an: 'medio', s: 16, a: 3, r: 23, lv: 'm', d: 13, c: 1.12, f: .25, bl: -11, ht: 5, ch: 's', om: 1 }],
-  alt: ['Calcio alto', { an: 'alto', s: 15, a: 3, r: 22, lv: 'a', d: 15, c: 1.06, f: .20, bl: -10, ht: 8, ch: 's', av: 1 }],
+  alt: ['Calcio alto', { an: 'alto', s: 15, a: 3, r: 23, lv: 'a', d: 14, c: 1.06, f: .20, bl: -12, ht: 3, ch: 's', av: 1 }],
   bas: ['Calcio alla coscia', { an: 'basso', s: 16, a: 3, r: 22, lv: 'b', d: 9, c: 1.06, f: .20, bl: -13, ht: -1 }],
   sti: ['Calcio allo stinco', { an: 'stinco', s: 14, a: 3, r: 21, lv: 'b', d: 7, c: 1.10, f: .15, bl: -12, ht: 1 }],
   spz: ['Spazzata', { an: 'spazzata', s: 21, a: 3, r: 31, lv: 'b', d: 14, c: 1.02, f: .35, bl: -24, hk: 'k', gi: 1, gf: 1, te: 1 }],
@@ -43,6 +43,7 @@ const m = (t, nx, o, n) => ({ t, nx, o: o || {}, n }); // modello, seguiti, rito
 const STILI = { // 1 pugno rapido, 2 pugno forte, 3 calcio basso, 4 calcio alto: il 3 colpisce sempre in basso, il 4 mai
   boxe: { 1: m('jab', { 2: m('uno2', { 1: m('gan', { 2: m('mon', 0, { hk: 'k', d: 16, bl: -13 }) }), 4: m('alt') }), 1: m('jab', { 2: m('ganD') }) }), 2: m('dir', { 1: m('gan') }), 3: m('sti', { 2: m('dir') }), 4: m('alt'), a2: m('gom', { 1: m('gan') }), a3: m('bas'), a4: m('froD'), ga1: m('monS', { 2: m('dir') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g2: m('cor'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i2: m('ganD'), i4: m('med'), ua4: m('sal'), s2: m('pal'), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('fro') },
   karate: { 1: m('jab', { 2: m('uno2', { 3: m('sti'), 4: m('lat') }) }), 2: m('dir', { 4: m('fro') }), 3: m('sti', { 4: m('alt', 0, { ch: 0 }) }), 4: m('alt', { 4: m('die') }), a1: m('ven'), a3: m('bas'), a4: m('froD'), ga1: m('monS', { 4: m('med') }), ga2: m('mon'), ga4: m('lat'), g1: m('pba'), g3: m('bas'), gi3: m('spz'), i1: m('gir'), i4: m('die'), ua4: m('sal'), s2: m('cor', 0, { hk: 'v', d: 20 }), s3: m('sci'), s4: m('giv'), r2: m('monL'), r4: m('fro') },
+  kata: { 1: m('jab', { 2: m('uno2', { 3: m('sti', 0, 0, 'Ashi-barai'), 4: m('lat', 0, 0, 'Yoko-geri') }, 0, 'Gyaku-zuki') }, 0, 'Kizami-zuki'), 2: m('dir', { 4: m('fro', 0, 0, 'Mae-geri') }, 0, 'Gyaku-zuki pieno'), 3: m('sti', { 2: m('dir', 0, 0, 'Gyaku-zuki'), 4: m('alt', 0, { ch: 0 }, 'Mawashi-geri') }, 0, 'Ashi-barai corto'), 4: m('alt', { 4: m('die', 0, 0, 'Ushiro-geri') }, 0, 'Mawashi-geri'), a1: m('ven', { 2: m('dir', 0, 0, 'Gyaku-zuki') }, 0, 'Uraken'), a2: m('gom', 0, 0, 'Empi'), a3: m('bas'), a4: m('froD', 0, 0, 'Mae-geri lungo'), ga1: m('monS', { 4: m('med', 0, 0, 'Mawashi al fianco') }, 0, 'Age-zuki'), ga2: m('mon', 0, 0, 'Ura-zuki'), ga4: m('lat', 0, 0, 'Yoko-geri'), g1: m('pba'), g2: m('cor', 0, 0, 'Zuki al corpo'), g3: m('bas'), gi3: m('spz', 0, 0, 'Ashi-barai'), i1: m('gir', 0, 0, 'Uraken girato'), i4: m('die', 0, 0, 'Ushiro-geri'), ua4: m('sal', 0, 0, 'Tobi-geri'), s2: m('cor', 0, { hk: 'v', d: 20, f: 1.1 }, 'Oi-zuki'), s3: m('sci'), s4: m('giv', 0, 0, 'Tobi-hiza'), r2: m('monL'), r4: m('fro', 0, 0, 'Mae-geri') },
   muay: { 1: m('jab', { 2: m('uno2', { 3: m('bas'), 4: m('med') }), 4: m('alt') }), 2: m('dir', { 4: m('med') }), 3: m('bas', { 4: m('alt') }), 4: m('med'), a2: m('gom', { 1: m('gan') }), a3: m('sti', { 2: m('dir') }), a4: m('gin', { 2: m('gom') }), ga1: m('monS'), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g3: m('sti'), gi3: m('spz'), i1: m('gir'), i4: m('alt', 0, { s: 15, hk: 's' }), ua4: m('sal'), s4: m('giv'), s3: m('sci'), s2: m('gom', 0, { f: 1.2, hk: 'v', d: 22 }), r2: m('monL'), r4: m('gin') },
   lotta: { 1: m('jab', { 2: m('uno2', { 1: m('gan') }) }), 2: m('dir'), 3: m('sti'), 4: m('med'), a1: m('gom'), a2: m('spa', 0, { f: .7, s: 16 }), a3: m('bas'), a4: m('gin'), ga1: m('monS', { 2: m('mar') }), ga2: m('mon'), ga4: m('fro'), g1: m('pba'), g2: m('cor'), g3: m('bas'), gi3: m('sci'), i1: m('gir'), i2: m('mar'), i4: m('froD'), ua4: m('sal', 0, { s: 16 }), ua2: m('mar', 0, { sa: 1, s: 21 }), s2: m('spa', 0, { d: 27 }), s3: m('sci', 0, { f: 1.6 }), s4: m('froD'), r2: m('monL'), r4: m('gin') },
   danza: { 1: m('jab', { 1: m('ven', { 4: m('alt') }), 2: m('uno2') }), 2: m('ven', { 4: m('med') }), 3: m('sti', { 4: m('alt', 0, { ch: 0 }) }), 4: m('alt', { 4: m('tal') }), a1: m('ven', 0, { f: .5 }), a3: m('lat', 0, { lv: 'b', d: 9, hk: 'n', ht: 1, bl: -13, an: 'stinco' }), a4: m('fro', { 4: m('alt') }), ga1: m('monS'), ga2: m('mon'), ga4: m('lat'), g1: m('pba'), g3: m('bas'), gi3: m('spz', { 4: m('die') }), i4: m('die'), i1: m('gir'), ua4: m('cap'), s4: m('giv'), s3: m('sci'), r2: m('monL'), r4: m('tal') },
@@ -139,25 +140,25 @@ export const LOTTATORI = {
     furia: ['Crollo in Borsa', 210, 1.2, [[42, 7], [58, 8], [78, 9], [146, 31]]],
     dice: { via: ['Quanto mi costa batterti? Poco.', 'L’amicizia è un costo fisso.'], vince: ['Investimento rientrato.', 'Domanda, offerta, mazzate.'], perde: ['Perdita già prevista a bilancio.'], furia: 'Vendete tutto. Adesso.' } },
   becio: { stile: 'vortice', motto: 'Aikido suo, il manuale non esiste', vita: [3, 4, 4, 4], vince: 'inchino',
-    S: cm(24, {}), nS: 'Aikido (il suo)', aS: m('gir', { S: m('gir', 0, { s: 15, hk: 'v' }) }, { s: 16, f: .6 }, 'Mezzo vortice'), gS: m('spz', 0, { s: 17, d: 16 }, 'Inquadratura dal basso'),
-    furia: ['Vortice fatto in casa', 210, 1.3, [[42, 5], [58, 6], [84, 5], [102, 6], [120, 6], [146, 27]]],
-    dice: { via: ['Fermo così, la luce è perfetta.', 'Dopo ti sistemo con Photoshop.'], vince: ['Buona la prima.', 'Tranquillo, i lividi li ritocco.'], perde: ['Questa la cancello.'], furia: 'Aikido! Quello mio, però.' } },
-  fofo: { stile: 'calma', motto: 'Sa tutto, ma ha mal di testa', vita: [3, 3, 4, 5], vince: 'parla',
-    S: m('tes', 0, { s: 13, d: 23, f: .6 }, 'Mal di testa'), aS: m('pal', 0, { s: 15, d: 23, f: .9 }, 'Prova di carico'), gS: m('sti', { S: m('mon', 0, { s: 14, d: 17 }) }, { s: 13, d: 9 }, 'Dalle fondamenta'),
+    S: cm(24, {}), nS: 'Aikido (il suo)', aS: m('pal', { S: m('gir', 0, { s: 15, hk: 'v' }, 'L’altro mezzo') }, { an: 'mulinello', s: 18, d: 18, f: .6, hk: 's', ht: 7 }, 'Mezzo aikido'), gS: m('spz', 0, { s: 17, d: 16 }, 'Inquadratura dal basso'),
+    furia: ['Aikido', 210, 1.3, [[42, 5], [58, 6], [84, 5], [102, 6], [120, 6], [146, 27]]],
+    dice: { via: ['Fermo così, la luce è perfetta.', 'Dopo ti sistemo con Photoshop.'], vince: ['Buona la prima.', 'Tranquillo, i lividi li ritocco.'], perde: ['Questa la cancello.'], furia: 'Questo si chiama aikido.' } },
+  fofo: { stile: 'kata', motto: 'Karate, cantieri e mal di testa', vita: [4, 4, 3, 5], vince: 'parla',
+    S: m('tes', 0, { s: 13, d: 23, f: .6 }, 'Mal di testa'), aS: m('lat', { S: m('die', 0, 0, 'Ushiro-geri') }, { s: 15, d: 15, f: .8 }, 'Prova di carico'), gS: m('sti', { S: m('dir', 0, { s: 14, d: 19, f: .5, hk: 'v', lv: 'm', bl: -9 }, 'Un colpo, una certezza') }, { s: 13, d: 9 }, 'Dalle fondamenta'),
     furia: ['Collaudo della gru', 210, 1.15, [[42, 6], [56, 6], [74, 8], [104, 7], [146, 28]]],
-    dice: { via: ['Ho mal di testa. Facciamo presto.', 'Tecnicamente stai già perdendo.'], vince: ['Struttura instabile, si vedeva.', 'Lo dicevano già i Romani.'], perde: ['Ecco, mi è tornato il mal di testa.'], furia: 'Fate scendere il gancio.' } },
+    dice: { via: ['Ho mal di testa. Facciamo presto.', 'Questo kata lo faccio a occhi chiusi. Per il mal di testa.', 'Tecnicamente stai già perdendo.'], vince: ['Struttura instabile, si vedeva.', 'Sul tatami durano di più.', 'Lo dicevano già i Romani.'], perde: ['Ecco, mi è tornato il mal di testa.'], furia: 'Fate scendere il gancio.' } },
   pepe: { stile: 'brillo', motto: 'Un bicchiere e poi crolla. Sempre uno', vita: [4, 3, 3, 3], vince: 'balla',
     S: m('tes', { S: m('spa') }, { s: 14, d: 13 }, 'Scusa fra’, non ti vedevo'), aS: m('sch', 0, { s: 20, d: 23, f: 1.0 }, 'Crollo improvviso'), gS: m('sci', 0, { s: 18, d: 17 }, 'Chi ha messo ’sto gradino'),
     furia: ['L’ultimo bicchiere', 210, 1.2, [[44, 7], [62, 8], [84, 9], [146, 31]]],
-    dice: { via: ['Ne ho battuto uno di tre metri. Giuro.', 'Prima un brindisi!'], vince: ['Visto? Lo reggo benissimo!', 'Erano in dodici. Dodici!'], perde: ['Era… l’ultimo… bicchiere…'], furia: 'Alla salute!' } },
+    dice: { via: ['Vai Clav, moggala!', 'Ne ho battuto uno di tre metri. Giuro.', 'Vai Clav! Moggala!'], vince: ['Vai Clav, moggala!', 'Visto? Lo reggo benissimo!', 'Erano in dodici. Dodici!'], perde: ['Era… l’ultimo… bicchiere…'], furia: 'Alla salute!' } },
   fell: { stile: 'mistico', motto: 'Dice cose profondissime, pare', vita: [3, 4, 4, 4], vince: 'inchino',
     S: m('pal', 0, { px: .14, an: 'palmi', s: 21, a: 22, r: 20, d: 14, lv: 'm', hk: 's', bl: -5, f: 0 }, 'Energia'), aS: m('giv', 0, { s: 19, d: 22 }, 'Salto di coscienza'), gS: cm(22, {}), ngS: 'Il pugno non esiste',
     furia: ['Perla di saggezza', 210, 1.25, [[42, 6], [82, 6], [96, 6], [112, 9], [146, 28]]],
     dice: { via: ['Il pugno è chiuso, la mano è ovunque.', 'Chi cerca la porta è già finestra.'], vince: ['Hai vinto anche tu. In un altro senso.', 'La sconfitta è una vittoria seduta.'], perde: ['Sono caduto verso l’alto.'], furia: 'Ascolta il silenzio…' } },
   claudio: { stile: 'boxe', motto: 'Gli hai interrotto la serie', vita: [5, 3, 4, 3], vince: 'braccia',
     S: m('ganD', 0, { s: 15, d: 23, bl: -6 }, 'Ultima ripetizione'), aS: m('spa', 0, { s: 18, d: 24, ar: 1 }, 'Sei sulla mia panca'), gS: m('monL', { S: m('mar') }, { s: 15, d: 15, hk: 'l' }, 'Stacco da terra'),
-    furia: ['Tre serie da uno', 210, 1.2, [[42, 6], [54, 6], [70, 8], [102, 5], [118, 5], [146, 25]]],
-    dice: { via: ['Sì, vabbè. Muoviamoci.', 'Mi hai interrotto la serie.'], vince: ['Neanche sudato.', 'Bene. Torno in palestra.'], perde: ['Che scocciatura.'], furia: 'Vieni qua, mi manca un peso.' } },
+    furia: ['Tre serie da 67', 210, 1.2, [[42, 5], [54, 5], [70, 7], [102, 6], [118, 7], [146, 25]]],
+    dice: { via: ['Sessantasette.', 'Il 6 e il 7. E ho detto tutto.', 'Mi hai interrotto la serie. Ero a sei… sette.'], vince: ['67!', 'Il 6 e il 7, come sempre.', 'Neanche sudato. Sei, sette, ciao.'], perde: ['Che scocciatura. Sessantasette.'], furia: 'Il 6… e il 7!' } },
 };
 
 /* ---------- costruzione dell'elenco ---------- */
@@ -184,7 +185,7 @@ const COMBO = {
   silvio: [['Circuito', '112', 'gan gom'], ['Addestramento', '4212', 'dir gan spa']],
   mimmo: [['Compra, compra, vendi', '112', 'gan mar'], ['Leva finanziaria', '2124', 'gan ven froD']],
   becio: [['Tre scatti', '112', 'ven gir'], ['Raffica', '2212', 'gir ven pal']],
-  fofo: [['Fondamenta, muri, tetto', '112', 'cor tes'], ['Computo metrico', '4232', 'dir sti pal']],
+  fofo: [['Fondamenta, muri, tetto', '112', 'cor dir'], ['Kata a memoria', '4244', 'dir med die']],
   pepe: [['Un giro per tutti', '112', 'ven spa'], ['Equilibrio precario', '2242', 'ganD fro tes']],
   fell: [['Respira, respira, colpisci', '112', 'ven pal'], ['Ciclo lunare', '4414', 'med ven tal']],
   claudio: [['Riscaldamento', '112', 'gan ganD'], ['Superserie', '2122', 'gan cor mar']],
@@ -192,11 +193,15 @@ const COMBO = {
 export const COMBI = {}; // per ogni lottatore: [{ n nome, seq colpi da mettere a segno, tasti }]
 export const MOSSE = {}, LISTE = {};
 const ALT = { giorgia: 1.65, olga: 1.65, luca: 1.81, roxy: 1.67, manu: 1.79, sdif: 1.77, gianni: 1.75, ciro: 1.92, matteo: 1.88, mariarita: 1.62, annarosa: 1.66, marika: 1.66, kekka: 1.56, francy: 1.71, martina: 1.63, paolo: 1.77, anna: 1.66, raffaele: 1.76, silvio: 1.69, mimmo: 1.75, becio: 1.85, fofo: 1.79, pepe: 1.74, fell: 1.80, claudio: 1.84 };
-MOSSE.presa1 = { id: 'presa1', n: 'Presa', an: 'afferra', s: 12, a: 2, r: 26, lv: 'p', d: 32, c: .92, f: .25, D: 104, dn: [[.60, 32]], gira: 1, chi: 'lancio', sub: 'lanciato' };
-MOSSE.presa2 = { id: 'presa2', n: 'Presa e ginocchiate', an: 'afferra', s: 12, a: 2, r: 26, lv: 'p', d: 32, c: .92, f: .25, D: 112, dn: [[.32, 8], [.56, 8], [.80, 16]], chi: 'ginocchiate', sub: 'ginocchiato' };
+/* Una presa comincia tenendo fermo l'altro: per TENUTA fotogrammi ci si può liberare, poi parte il resto.
+   `quota` dice a che punto è il movimento (0-1), `istante` a che fotogramma corrisponde un punto del movimento. */
+export const TENUTA = 26; const FERMO = .17;
+export const quota = (m, t) => t <= TENUTA ? FERMO * t / TENUTA : FERMO + (1 - FERMO) * (t - TENUTA) / (m.D - TENUTA), istante = (m, q) => Math.floor(q <= FERMO ? q / FERMO * TENUTA : TENUTA + (q - FERMO) / (1 - FERMO) * (m.D - TENUTA));
+MOSSE.presa1 = { id: 'presa1', n: 'Presa', an: 'afferra', s: 12, a: 2, r: 26, lv: 'p', d: 32, c: .92, f: .25, D: 112, dn: [[.60, 32]], gira: 1, chi: 'lancio', sub: 'lanciato' };
+MOSSE.presa2 = { id: 'presa2', n: 'Presa e ginocchiate', an: 'afferra', s: 12, a: 2, r: 26, lv: 'p', d: 32, c: .92, f: .25, D: 120, dn: [[.32, 8], [.56, 8], [.80, 16]], chi: 'ginocchiate', sub: 'ginocchiato' };
 MOSSE.rialzo = { id: 'rialzo', n: 'Calcio di rialzo', an: 'frontale', s: 21, a: 4, r: 17, lv: 'm', d: 14, c: 1.15, f: 0, bl: -13, hk: 'k', ht: 0 };
 /* piccoli ritocchi di potenza trovati facendo combattere il computer contro sé stesso per migliaia di round */
-export const POT = { giorgia: 1.362, olga: 0.879, luca: 0.93, roxy: 1.213, manu: 0.842, sdif: 0.804, gianni: 1.067, ciro: 1.083, matteo: 1.039, mariarita: 1.18, annarosa: 1.211, marika: 0.767, kekka: 0.944, francy: 1.238, martina: 0.929, paolo: 0.923, anna: 1.072, raffaele: 0.969, silvio: 0.974, mimmo: 0.856, becio: 1.061, fofo: 0.952, pepe: 1.158, fell: 1.105, claudio: 0.891 };
+export const POT = { giorgia: 1.409, olga: 0.883, luca: 0.931, roxy: 1.267, manu: 0.83, sdif: 0.814, gianni: 1.02, ciro: 1.061, matteo: 1.03, mariarita: 1.156, annarosa: 1.25, marika: 0.813, kekka: 0.875, francy: 1.273, martina: 0.916, paolo: 0.931, anna: 1.067, raffaele: 0.976, silvio: 0.967, mimmo: 0.838, becio: 1.092, fofo: 0.911, pepe: 1.145, fell: 1.119, claudio: 0.903 };
 for (const id in LOTTATORI) {
   const L = LOTTATORI[id], copia = x => x && ({ ...x, o: { ...x.o }, nx: x.nx ? Object.fromEntries(Object.entries(x.nx).map(([k, v]) => [k, copia(v)])) : 0 }), base = Object.fromEntries(Object.entries({ ...STILI[L.stile], S: L.S, aS: L.aS, gS: L.gS }).map(([k, v]) => [k, copia(v)])), el = {}, k = (ALT[id] - 1.72) * .32; LISTE[id] = [];
   const metti = (cmd, x, via) => { const [n, t] = T[x.t], mid = id + '_' + via, o = { ...t, ...x.o }; if (o.ht === undefined) o.ht = 5; o.d = Math.max(3, Math.round(o.d * POT[id])); o.id = mid; o.n = x.n || (cmd === 'S' && via === 'S' && L.nS) || (via === 'gS' && L.ngS) || (o.cm ? 'Contromossa' : n); o.c = o.c ? o.c + k : 0; o.via = via; o.st = /S/.test(via) ? 1 : 0; if (o.nx0) delete o.nx0; o.nx = 0; if (x.combo && x.n) o.co = x.n; MOSSE[mid] = o; LISTE[id].push(mid);
@@ -205,7 +210,7 @@ for (const id in LOTTATORI) {
   COMBO[id].forEach(([nome, tasti, colpi]) => { let n = base[tasti[0]]; const Q = colpi.split(' '); Q.forEach((q, i) => { const b = tasti[i + 1], ul = i === Q.length - 1, t = T[q][1], vec = n.nx && n.nx[b], o = ul ? { d: Math.round(Math.min(t.d, 20) * .85), s: Math.min(t.s, 17), hk: ['v', 'k'].includes(t.hk) ? t.hk : q === 'spz' ? 'k' : 'v', bl: Math.min(t.bl, -13), f: Math.max(t.f, .55), lv: t.lv === 'a' ? 'm' : t.lv } : { d: Math.max(4, Math.round(t.d * .55)), s: Math.min(t.s, 13), hk: 'n', ch: 0, ht: 10, bl: Math.min(t.bl, -5), f: Math.max(t.f, .35), lv: t.lv === 'a' ? 'm' : t.lv, av: 0 }; n.nx = { ...(n.nx || {}) }; n = n.nx[b] = { t: q, o, nx: vec && !ul ? vec.nx : 0, n: ul ? nome : undefined, combo: 1 }; }); });
   for (const c in base) if (base[c]) el[c] = metti(c, base[c], c);
   { const via = t => t.split('').map((_, i) => id + '_' + t.slice(0, i + 1).split('').join('>')), lan = el.ga2 ? 'ga2' : 'S', [A, B] = COMBO[id]; COMBI[id] = [{ n: A[0], tasti: '1>1>2', seq: via(A[1]) }, { n: B[0], tasti: B[1].split('').join('>'), seq: via(B[1]) }, { n: 'In aria: ' + A[0], tasti: lan + ' 1>1>2', seq: [id + '_' + lan, ...via(A[1])] }]; }
-  const [n, D, r, dn] = L.furia; MOSSE['furia_' + id] = { id: 'furia_' + id, n, an: 'palmi', s: 24, a: 5, r: 32, lv: 'm', d: 40, c: 1.02, f: 1.3, bl: -22, ht: 0, hk: 'v', ar: 3, om: 0, la: .45, pb: .5, furia: { D, r, dn }, via: 'FU' };
+  const [n, D, r, dn] = L.furia; MOSSE['furia_' + id] = { id: 'furia_' + id, n, an: 'palmi', s: 24, a: 5, r: 32, lv: 'm', d: 40, c: 1.02, f: .55, bl: -22, ht: 0, hk: 'v', ar: 3, om: 0, la: .45, pb: .5, furia: { D, r, dn }, via: 'FU' };
   L.el = el;
 }
 export const elenco = id => LOTTATORI[id].el;

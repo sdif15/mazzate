@@ -1,0 +1,55 @@
+// Il tutorial: una cosa alla volta, con il tasto giusto che si illumina. Le lezioni si fanno di fila oppure se ne sceglie una.
+import { I, CARICA } from './sim.js';
+import { MOSSE } from './mosse.js';
+
+const DIST = S => Math.hypot(S.p[0].x - S.p[1].x, S.p[0].z - S.p[1].z), STELLE = ['S', 'aS', 'gS'];
+/* il compagno si avvicina e ogni tanto fa il colpo della lezione */
+const BASTA = (S, L, ogni, tasto, vicino = 1.25) => { const p = S.p[1]; if (DIST(S) > vicino) return I.AV; if (['f', 'a', 'i', 'g'].includes(p.st) && ++L.att > ogni) { L.att = 0; return typeof tasto === 'function' ? tasto() : tasto; } return 0; };
+const sta = (S, d) => DIST(S) > d && S.p[0].st !== 'm' ? I.AV : 0;
+
+export function scuola(X) {
+  const { $, mem, salva, monete, mostra, ind, titolo, avvia, volto, touch, scegli, nome, fermaPartita, comando, KB, DUE, fr, suona, musica } = X, io = () => nome(X.P.a.id), lui = () => nome(X.P.b.id);
+  const segni = (L, V) => `<i class="tre">${V.map(([k, t]) => `<s class="${L.fatte[k] ? 'si' : ''}">${t}</s>`).join('')}</i>`, prima = (L, k) => { if (L.fatte[k]) return false; L.fatte[k] = 1; return true; }, dita = touch ? ' con due dita, oppure con un dito solo in mezzo ai due' : '';
+  const LEZIONI = [
+    { id: 'muovi', t: 'Muoversi', s: 'avanti, indietro, di lato', luce: 'leva', d: () => touch ? 'Appoggia il pollice a sinistra e trascinalo. Per spostarti <b>di lato</b> dai un colpetto secco in su o in giù.' : 'Con <b>A</b> e <b>D</b>, o con le frecce. Per spostarti <b>di lato</b> tocca appena <b>W</b> o <b>S</b>.', sotto: L => segni(L, [['a', fr('a') + '<em>Avanti</em>'], ['i', fr('i') + '<em>Indietro</em>'], ['l', fr('u') + '<em>Di lato</em>']]), n: 3, ia: () => 0,
+      ev: (e, S, L) => { if (e) return e[0] === 'passo' && e[1] === 0 && prima(L, 'l'); const st = S.p[0].st; if (st === 'a' && (L.av = (L.av | 0) + 1) > 24) return prima(L, 'a'); return st === 'i' && (L.in = (L.in | 0) + 1) > 24 && prima(L, 'i'); } },
+    { id: 'colpi', t: 'Colpire', s: 'i quattro tasti', luce: L => [1, 2, 3, 4].filter(k => !L.fatte[k]).map(k => 'b' + k).join(' '), molle: 1, d: () => `Quattro tasti: due pugni e due calci. ${touch ? 'Toccali' : 'Premili'} <b>tutti</b>, uno alla volta.`, sotto: L => segni(L, ['rapido', 'forte', 'basso', 'alto'].map((t, k) => [k + 1, `${KB[k + 1]}<em>${touch ? t : t + ' ' + 'UIJK'[k]}</em>`])), n: 4, ia: S => sta(S, 1.25), ev: (e, S, L) => { const m = e && e[0] === 'mossa' && e[1] === 0 && MOSSE[e[2]], k = m && m.via && m.via.slice(-1); return /[1-4]/.test(k || '') && prima(L, k); } },
+    { id: 'para', t: 'Parare', s: 'pugni e calci alti', luce: 'leva', d: () => (touch ? 'Tieni la leva <b>verso lo scudo</b>, cioè lontano dall’avversario.' : 'Tieni premuto <b>indietro</b>, cioè lontano dall’avversario.') + ' Finché la tieni, pugni e calci alti non ti fanno niente.', n: 3, ia: (S, L) => BASTA(S, L, 46, () => L.k++ % 2 ? I.C2 : I.P1), ev: (e, S) => e && e[0] === 'parata' && e[1] === 0 && S.p[0].inp & I.IN },
+    { id: 'bassi', t: 'Parare in basso', s: 'i calci alle gambe', luce: 'leva', d: () => 'I calci bassi passano sotto la guardia: tieni <b>indietro e giù</b> insieme, in diagonale.', n: 2, ia: (S, L) => BASTA(S, L, 52, I.C1), ev: e => e && e[0] === 'parata' && e[1] === 0 && e[2] === 'pb' },
+    { id: 'presa', t: 'La presa', s: 'contro chi para sempre', luce: 'b1 b3 p13', d: () => `${lui()} para tutto, ma una presa non si può parare. Vai vicino e premi <b>insieme</b> ${DUE(1, 3)}${dita}${touch ? '' : ', cioè <b>U e J</b>'}.`, n: 2, ia: S => sta(S, 1.2) || (S.p[0].st === 'm' ? I.IN | I.NP : 0), ev: e => e && e[0] === 'afferra' && e[1] === 0 },
+    { id: 'libera', t: 'Liberarsi', s: 'se afferrano te', luce: 'b1 b2', d: () => `Adesso è ${lui()} che ti afferra. Appena ti prende premi <b>un pugno</b>: ti liberi senza farti niente.`, n: 2, ia: (S, L) => { if (S.p[0].st === 'sp' && S.p[1].t < 26) S.sl = 2; return BASTA(S, L, 55, I.PR, 1.05); }, ev: e => e && e[0] === 'libera' && e[1] === 0 },
+    { id: 'stella', t: 'Il colpo stella', s: 'la mossa personale di ognuno', luce: 'b1 b2 p12', molle: 1, d: () => `Premi <b>insieme</b> ${DUE(1, 2)}${touch ? '' : ', cioè <b>U e I</b>'}: escono i colpi che ha solo ${io()}. Sono tre, con la leva ferma, in avanti e in giù.`, sotto: L => segni(L, STELLE.map(v => [v, `${v === 'S' ? '' : fr(v[0])}<em>${MOSSE[X.P.a.id + '_' + v].n}</em>`])), n: 3, ia: S => sta(S, 1.3), ev: (e, S, L) => { const v = e && e[0] === 'mossa' && e[1] === 0 && STELLE.find(v => e[2] === X.P.a.id + '_' + v); return !!v && prima(L, v); } },
+    { id: 'furia', t: 'La mossa speciale', s: 'quando la barra è piena', luce: 'bf', d: () => `La barra sotto la vita è piena: ${touch ? 'tocca il tasto rosso <b>Furia</b>' : 'premi <b>P</b> o <b>spazio</b>'} da vicino.`, n: 1, ia: S => { S.p[0].ca = CARICA; return DIST(S) > 1.5 ? I.AV : S.f % 40 < 20 ? I.AV : 0; }, ev: e => e && e[0] === 'finefuria' && e[1] === 0 },
+    { id: 'parry', t: 'Contro la mossa speciale', s: 'la guardia non basta', d: () => `Quando l’altro si accende arriva la sua <b>mossa speciale</b>, e la guardia non la ferma. Prova i due modi: ${touch ? '<b>PARRY</b>' : 'il parry con <b>H</b>'} quando il cerchio diventa verde, oppure <b>due colpetti indietro</b>.`, sotto: L => segni(L, [['p', `<i class="k kY">${touch ? 'Parry' : 'H'}</i><em>A tempo</em>`], ['d', fr('i') + fr('i') + '<em>Via!</em>']]), n: 2, ia: (S, L) => { S.p[1].ca = Math.max(S.p[1].ca, L.att > 40 ? CARICA : 0); return BASTA(S, L, 60, I.FU, 1.6); }, ev: (e, S, L) => { if (e) return e[0] === 'perfetta' && e[1] === 0 && e[3] && prima(L, 'p'); const q = S.p[1], m = q.st === 'm' && MOSSE[q.mv]; return m && m.furia && q.t >= m.s + m.a && q.t < m.s + m.a + 8 && !q.hit && prima(L, 'd'); } },
+    { id: 'perfetta', t: 'La parata perfetta', s: 'all’ultimo istante', d: () => 'Lascia la leva. Tirala indietro <b>proprio mentre arriva il colpo</b>: l’altro resta scoperto.', n: 1, ia: (S, L) => BASTA(S, L, 70, I.IN | I.P2, 1.3), ev: e => e && e[0] === 'perfetta' && e[1] === 0 },
+  ];
+  /* chi aveva finito la vecchia scuola deve fare solo le lezioni nuove */
+  const fatte = () => { if (!mem.lezioni) { mem.lezioni = {}; if (mem.scuola === 2) for (const k of ['muovi', 'colpi', 'para', 'bassi', 'perfetta', 'parry', 'furia']) mem.lezioni[k] = 1; } return mem.lezioni; }, manca = () => LEZIONI.findIndex(z => !fatte()[z.id]);
+
+  function inizio() {
+    const F = fatte(), n = LEZIONI.filter(z => F[z.id]).length, tutte = n === LEZIONI.length;
+    mostra('scuola', `<section class="foglio scu"><div class="testa">${ind()}<h2>Tutorial</h2><button class="btn pic" data-a="via">${tutte ? 'Rifallo tutto' : n ? 'Continua' : 'Comincia'}</button></div><p class="nota">${tutte ? 'Le sai tutte. Se vuoi ripassare, toccane una.' : 'Pochi secondi a lezione. Il tasto da premere si illumina.'}</p><div class="lezioni">${LEZIONI.map((z, i) => `<button data-a="le:${i}" class="${F[z.id] ? 'si' : ''}"><i>${F[z.id] ? '<svg viewBox="0 0 24 24" aria-label="fatta"><path d="M4.500 12.500l5 5L19.500 6.500"/></svg>' : i + 1}</i><span><b>${z.t}</b><small>${z.s}</small></span></button>`).join('')}</div></section>`, { ind: titolo, via: () => entra(tutte ? 0 : manca()), le: i => entra(+i, true) });
+  }
+  function entra(da = 0, sola = false) { mem.scuola = mem.scuola || 1; mem.tut = 1; salva(); const a = { id: mem.ult, ab: mem.ab || 0 }, altro = a.id === 'luca' ? 'manu' : 'luca'; avvia({ modo: 'scuola', a, b: { id: altro, ab: 0 }, arena: 'palestra', titolo: 'Tutorial', pronto: N => { N.lez = { i: da, n: 0, att: 0, k: 0, pausa: 0, sola, fatte: {} }; } }); }
+  const luce = v => { const t = $('#tasti'); if (t.dataset.luce !== (v || '')) t.dataset.luce = v || ''; };
+  const pronta = L => { L.n = L.att = L.k = L.av = L.in = 0; L.fatte = {}; };
+
+  function fine() {
+    const tutte = manca() < 0, P = X.P, a = P.a, sola = P.lez && P.lez.sola; if (tutte && mem.scuola !== 3) { mem.scuola = 3; monete(60, true); } salva(); luce(''); $('#lez').hidden = true; P.finito = true; P.lez = null;
+    setTimeout(() => { if (X.P !== P) return; fermaPartita(); musica(6); suona('vittoria'); if (sola || !tutte) { inizio(); return; } mostra('fine', `<section class="foglio fine"><div class="raggi"></div><i class="gr" style="${volto(a.id, a.ab)}"></i><h2>Sai tutto</h2><p>Colpi, parate, prese, colpo stella, parry: adesso tocca a loro preoccuparsi.</p><div class="fila" style="justify-content:center"><button class="btn" data-a="sf">Sfida veloce</button><button class="btn az" data-a="st">La storia</button><button class="btn ca" data-a="me">Menu</button></div></section>`, { sf: () => scegli('sfida'), st: () => X.storia(), me: titolo }); }, 400);
+  }
+  /** a ogni evento, e a ogni fotogramma con ev nullo */
+  function segui(ev, S) {
+    const L = X.P.lez; if (!L) return; const Z = LEZIONI[L.i], b = $('#lez'), dis = L.i + '/' + L.n + '/' + (L.pausa > 0);
+    if (L.dis !== dis) { L.dis = dis; b.hidden = false; b.className = L.pausa > 0 ? 'bene' : ''; luce(L.pausa > 0 ? '' : typeof Z.luce === 'function' ? Z.luce(L) : Z.luce); b.innerHTML = L.pausa > 0 ? '<b>Bravo!</b>' : `<button class="sal">Salta</button><em>${L.sola ? 'Tutorial' : `${L.i + 1} di ${LEZIONI.length}`}</em><b>${Z.t}</b><p>${Z.d()}</p>${Z.sotto ? Z.sotto(L) : Z.n > 1 ? `<i>${Array.from({ length: Z.n }, (_, k) => `<u class="${k < L.n ? 'si' : ''}"></u>`).join('')}</i>` : ''}`; }
+    if (L.pausa > 0) { if (--L.pausa === 0) avanti(L); return; }
+    if (Z.ev(ev, S, L)) { L.n++; suona('scelto'); if (L.n >= Z.n) { L.pausa = Z.id === 'presa' ? 130 : 70; fatte()[Z.id] = 1; salva(); suona('contro'); } }
+  }
+  const avanti = L => { if (L.sola || L.i + 1 >= LEZIONI.length) { fine(); return; } L.i++; L.pausa = 0; pronta(L); }, salta = () => { const P = X.P; if (P && P.lez && !P.finito) avanti(P.lez); };
+  $('#lez').addEventListener('click', e => { if (e.target.closest('.sal')) { suona('tasto'); salta(); } });
+  /* ogni lezione ha solo il suo tasto: la Furia non spunta quando non c'entra */
+  const ia = S => { const L = X.P.lez, Z = LEZIONI[L.i]; S.p[0].aiuto = 0; S.p[1].molle = !!Z.molle; if (Z.id !== 'furia' && S.p[0].st !== 'su') S.p[0].ca = 0; if (Z.id !== 'parry') S.p[1].ca = 0; return L.pausa > 0 || S.fase !== 'lotta' ? 0 : Z.ia(S, L); };
+  /* alla prima apertura lo si propone subito */
+  const primaVolta = () => { if (mem.tut) return; const via = f => () => { mem.tut = 1; salva(); X.chiudi(); f && f(); }; X.apri(`<h2>Ti insegno a giocare?</h2><p>Un tutorial di due minuti: muoversi, colpire, parare, fare le prese e la mossa speciale. Il tasto da premere si illumina.</p><div class="col"><button class="btn" data-a="si">Comincia il tutorial</button><button class="btn ca" data-a="no">Adesso no</button></div><p class="nota">Lo ritrovi quando vuoi in Allenamento. <button class="link" data-a="cod">Hai già giocato altrove? Porta qui i progressi</button></p>`, { si: via(() => entra(0)), no: via(), cod: via(() => X.progressi.prendi()) }, 'stretta'); };
+  return { inizio, entra, segui, salta, ia, primaVolta, LEZIONI };
+}

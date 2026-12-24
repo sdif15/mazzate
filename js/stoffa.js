@@ -50,7 +50,7 @@ export function dipingiStoffa(P, A) {
     case 'gilet': for (const q of [1, -1]) linea(`M${q * .30},.98 L${q * .16},.68 V.05`, scura, .03, .9); { let d = ''; for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6 + Math.PI / 2, r = i % 2 ? .085 : .165; d += (i ? 'L' : 'M') + (.52 + Math.cos(a) * r) + ',' + (.70 + Math.sin(a) * r / R); } forma(d + 'Z', '#f0c04a'); linea(d + 'Z', '#7a5418', .018); } for (let i = 0; i < 4; i++) tondo(-1.4 - i * .2, .55 - i * .1, .03, scura, .3); break;
     case 'altavis': linea('M0,1 V-.2', '#5a5a60', .04); for (const y of [.52, .20]) { linea(`M-1.3,${y} H1.3`, c2, .19); linea(`M-1.3,${y} H1.3`, '#dfe6ea', .10); } for (const q of [1, -1]) { linea(`M${q * .58},1.1 V.52`, c2, .16); linea(`M${q * .58},1.1 V.52`, '#dfe6ea', .085); } break;
     case 'maglietta10': forma('M-1.4,.34 L1.4,.52 V.62 L-1.4,.44Z', c2); testo(T.num, 0, .72, .36, c2); break;
-    case 'basket': testo('SUCCIVO', 0, .66, .215, c2); testo(T.num, 0, .43, .46, c2, undefined, '#3a1c10'); break;
+    case 'basket': if (T.grande) { testo(T.num, 0, .50, .86, c2, undefined, tinta(T.c, -.6)); break; } testo('SUCCIVO', 0, .66, .215, c2); testo(T.num, 0, .43, .46, c2, undefined, '#3a1c10'); break;
     case 'sparta': testo('SPARTA', 0, .60, .34, c2, undefined, '#3a0f0f'); linea('M-.7,.42 H.7', c2, .03); break;
     case 'maglia': for (let r = 0; r < 14; r++) for (let x = -2.3; x < 2.3; x += .16) linea(`M${x},${r * .078} l.08,.03 l.08,-.03`, r % 4 === 1 ? c2 : r % 4 === 3 ? tinta(T.c, .35) : scura, .034, r % 2 ? .95 : .35); break;
     case 'camice': linea('M0,1 V-.3', scura, .03, .8); bottoni(0, .72, -.05, 5, c2); forma('M.22,.72 H.72 V.60 H.22Z', c2); testo('BIDELLA', .47, .66, .115, '#2c4a5a'); for (const q of [1, -1]) linea(`M${q * .30},.16 H${q * .80} V-.05`, scura, .024, .8); break;
@@ -79,9 +79,9 @@ export function dipingiStoffa(P, A) {
   const bs = tinta(B.c, -.30), bc = tinta(B.c, chiaro(B.c) ? .35 : .30), cf = B.k === 'jeans' ? '#d9a867' : bs;
   for (const d of [0, 1]) sotto(d, () => {
     if (B.k === 'gonna') { for (let i = -7; i <= 7; i++) linea(`M${i * .10},1.12 L${i * .17},.68`, bs, .022, .38); return; }
-    if (B.k === 'jeans') { for (const q of [1, -1]) { g.save(); const G = g.createRadialGradient(q * .46, .82, .02, q * .46, .82, .34); G.addColorStop(0, tinta(B.c, .42)); G.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .55; g.fillStyle = G; g.fillRect(q * .46 - .4, .45, .8, .62); g.restore(); linea(`M${q * .98},1.1 L${q * .86},.1`, cf, .013, .8); } }
+    if (B.k === 'jeans') { for (const q of [1, -1]) { g.save(); const G = g.createRadialGradient(q * .46, .82, .02, q * .46, .82, .34); G.addColorStop(0, tinta(B.c, .42)); G.addColorStop(1, 'rgba(255,255,255,0)'); g.globalAlpha = .55; g.fillStyle = G; g.fillRect(q * .46 - .4, .45, .8, .62); g.restore(); } } // niente cucitura sul fianco: lì il disegno si stira e diventerebbe una macchia
     for (const q of [1, -1]) { linea(`M${q * .50},.94 L${q * .52},.12`, bs, .013, B.k === 'pantaloni' ? .32 : 0); }
-    if (!d) { if (!['tee', 'over', 'attillata', 'righe', 'tunica', 'camicia', 'polo', 'hawaii', 'sala', 'maglietta10', 'basket', 'altavis', 'infermiera'].includes(T.k)) linea('M0,1.13 V.98 Q.02,.95 .10,1.0', cf, .016, .9); for (const q of [1, -1]) linea(`M${q * .30},1.10 Q${q * .42},1.02 ${q * .82},1.0`, cf, .016, .9); }
+    if (!d) { if (!['tee', 'over', 'attillata', 'righe', 'tunica', 'camicia', 'polo', 'hawaii', 'sala', 'maglietta10', 'basket', 'altavis', 'infermiera'].includes(T.k)) linea('M0,1.13 V.98 Q.02,.95 .10,1.0', cf, .016, .9); for (const q of [1, -1]) linea(`M${q * .30},1.10 Q${q * .42},1.025 ${q * .72},1.005`, cf, .016, .9); }
     else for (const q of [1, -1]) { linea(`M${q * .24},1.03 H${q * .70} V.92 L${q * .47},.89 L${q * .24},.92Z`, cf, .016, .9); if (B.k === 'jeans') linea(`M${q * .28},.975 Q${q * .47},.945 ${q * .66},.975`, cf, .012, .8); }
     if (P.abiti.indexOf(A) === 1 && ['basket', 'maglietta10'].includes(T.k)) for (const q of [1, -1]) linea(`M${q * .98},1.12 L${q * 1.05},.5`, c2, .06);
     if (B.banda) for (const q of [1, -1]) { linea(`M${q * .76},1.12 L${q * .72},.62 L${q * .60},.06`, B.banda, .055); }

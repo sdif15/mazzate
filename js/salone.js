@@ -2,7 +2,7 @@
 // ogni iscrizione e ogni risultato è un fatto scritto che resta sui server e che tutti i telefoni si ripassano; ognuno ricostruisce da solo lo stesso torneo.
 import { stilePulito } from './accessori.js';
 import * as Tor from './torneo.js';
-import { canale, Archivio, uid } from './rete.js';
+import { canale, Archivio, uid, nascosta } from './rete.js';
 const ora = () => Date.now(), CHIAVE = /^(T|[gx]\/[a-z0-9]{1,12}|r\/\d{1,3}\/\d{1,3})$/, DURA = 10 * 36e5;
 export const ASSENZA = 90000; // dopo quanto, a chi manca, si dà partita persa
 /* fra due risultati dello stesso incontro: quello giocato batte quello a tavolino, poi vale chi ha creato l'incontro, poi il primo scritto. Così tutti scelgono lo stesso */
@@ -11,11 +11,11 @@ const pulito = (g, id) => ({ id: String(id ?? g.id).slice(0, 12), nome: String(g
 
 export class Salone {
   /** su: { cambia(), msg(k, d, da), fuori() } */
-  constructor(cod, io, su, o = {}) { this.cod = cod; this.io = { ...io }; this.su = su; this.id = o.id || uid(); this.nuovo = !!o.nuovo; this.P0 = o.P0; this.n = uid(); this.nato = ora(); this.pari = new Map(); this.gia = new Set(); this.occ = -1; this.pr = -1; this.ver = 0; this.verT = -1; this._T = null; this.manca = new Map(); this.chiuso = false; this.lib = new Map(); this.uF = 0; this.div = new Map();
+  constructor(cod, io, su, o = {}) { this.cod = cod; this.io = { ...io }; this.su = su; this.id = o.id || uid(); this.nuovo = !!o.nuovo; this.P0 = o.P0; this.n = uid(); this.nato = ora(); this.pari = new Map(); this.gia = new Set(); this.occ = -1; this.pr = -1; this.ver = 0; this.verT = -1; this._T = null; this.manca = new Map(); this.chiuso = false; this.lib = new Map(); this.uF = 0; this.div = new Map(); this.daP = new Map();
     this.A = new Archivio(this.id, (k, x) => { if (this.ch) { this.ch.ritieni(k, x); if (!this.ch.server) this.emetti('_f', [[k, x]]); } }, () => { this.ver++; this.cambiato(); }, meglio); }
   emetti(k, d, a) { if (this.ch && !this.chiuso) this.ch.emetti({ i: uid(), f: this.id, n: this.n, k, d, ...(a ? { a } : {}) }); }
   manda(k, d, a) { this.emetti(k, d, a); }
-  polso(fretta) { this.uP = ora(); const via = typeof document !== 'undefined' && document.hidden || this.dorme; this.emetti('_p', { occ: this.occ, pr: this.pr, h: this.A.impronta, na: this.nato, ...(via ? { via: 1 } : {}), ...(fretta ? { ci: 1 } : {}) }); }
+  polso(fretta) { this.uP = ora(); const via = typeof document !== 'undefined' ? nascosta() : this.dorme; this.emetti('_p', { occ: this.occ, pr: this.pr, h: this.A.impronta, na: this.nato, ...(via ? { via: 1 } : {}), ...(fretta ? { ci: 1 } : {}) }); }
   set(p) { Object.assign(this, p); this.polso(); }
   async apri() {
     this.ch = await canale(this.cod, { riceve: m => this.riceve(m), fatto: (k, x) => { if (x && this.accetta(k, x)) this.A.riceve(k, x); }, vivo: () => this.polso(1) }, this.P0); this.polso(1);
@@ -66,11 +66,13 @@ export class Salone {
   }
   ancora() { const b = this.base; if (!b || !this.comando) return; const { G, ...r } = b; void G; this.A.metti('T', { ...r, n: (b.n | 0) + 1, fase: 'attesa', capo: this.id }); }
   risultato(i, vin, s, w = 0, l = 0) { const b = this.base; if (b && b.fase === 'gioco') this.A.metti(`r/${b.n | 0}/${i}`, { t: b.t, vin, s, w, l }); }
+  /** da quanto un incontro si potrebbe giocare e nessuno lo comincia (ms) */
+  fermo(m) { const k = (this.base ? this.base.n | 0 : 0) + '/' + m.i; return this.daP.has(k) ? ora() - this.daP.get(k) : 0; }
   /** da quanto manca un giocatore (ms), 0 se c'è */
   assenza(id) { return this.manca.has(id) ? ora() - this.manca.get(id) : 0; }
   cura() {
-    const T = this.T; if (!T) return; const v0 = [...this.pari.values()].map(p => this.qui(p.id)).join(); if (v0 !== this.v0) { this.v0 = v0; this.cambiato(); } for (const g of T.G) if (!g.bot) { if (this.qui(g.id)) this.manca.delete(g.id); else if (!this.manca.has(g.id)) this.manca.set(g.id, ora()); } if (T.fase !== 'gioco' || !this.comando) return;
-    for (const m of Tor.pronti(T)) { const g = [T.G[m.a], T.G[m.b]]; if (g[0].bot && g[1].bot) { const x = Math.random() < .5 ? 0 : 1, p = Math.floor(Math.random() * T.vinti); this.risultato(m.i, x ? m.b : m.a, x ? [p, T.vinti] : [T.vinti, p]); continue; } if (this.inCorso(m)) continue; const via = g.map(q => !q.bot && (this.ritirato(q.id) || this.assenza(q.id) > ASSENZA)), ok = g.map(q => q.bot || this.qui(q.id)); if (via[0] && via[1]) { if (T.tipo === 'elim') this.risultato(m.i, m.a, null, 1); else this.risultato(m.i, -1, null, 2); } else if (via[0] && ok[1]) this.risultato(m.i, m.b, null, 1); else if (via[1] && ok[0]) this.risultato(m.i, m.a, null, 1); }
+    const T = this.T; if (!T) return; const v0 = [...this.pari.values()].map(p => this.qui(p.id)).join(); if (v0 !== this.v0) { this.v0 = v0; this.cambiato(); } for (const g of T.G) if (!g.bot) { if (this.qui(g.id)) this.manca.delete(g.id); else if (!this.manca.has(g.id)) this.manca.set(g.id, ora()); } { const P = T.fase === 'gioco' ? Tor.pronti(T).filter(m => !this.inCorso(m)).map(m => T.n + '/' + m.i) : []; for (const k of this.daP.keys()) if (!P.includes(k)) this.daP.delete(k); for (const k of P) if (!this.daP.has(k)) this.daP.set(k, ora()); } if (T.fase !== 'gioco' || !this.comando) return;
+    for (const m of Tor.pronti(T)) { const g = [T.G[m.a], T.G[m.b]]; if (g[0].bot && g[1].bot) { const x = Math.random() < .5 ? 0 : 1, p = Math.floor(Math.random() * T.vinti); this.risultato(m.i, x ? m.b : m.a, x ? [p, T.vinti] : [T.vinti, p]); continue; } if (this.inCorso(m)) continue; const pazienza = g.some(q => q.bot) ? ASSENZA * 2 : ASSENZA /* contro un bot nessuno resta ad aspettare: c'è più tempo per tornare */, via = g.map(q => !q.bot && (this.ritirato(q.id) || this.assenza(q.id) > pazienza)), ok = g.map(q => q.bot || this.qui(q.id)); if (via[0] && via[1]) { if (T.tipo === 'elim') this.risultato(m.i, m.a, null, 1); else this.risultato(m.i, -1, null, 2); } else if (via[0] && ok[1]) this.risultato(m.i, m.b, null, 1); else if (via[1] && ok[0]) this.risultato(m.i, m.a, null, 1); }
   }
   /** esce. definitivo: lascia il torneo (altrimenti può rientrare al suo posto) */
   esci(definitivo) {

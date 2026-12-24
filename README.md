@@ -13,27 +13,38 @@ Quando cambi un file, aumenta `VERSIONE` in cima a `sw.js`: i telefoni si aggior
 
 ## Comandi
 
-| | Schermo | Giocatore 1 | Giocatore 2 |
-|---|---|---|---|
-| Movimento | leva | W A S D | frecce |
-| Pugno rapido / forte | giallo / rosso | U / I | 4 / 5 |
-| Calcio basso / alto | blu / verde | J / K | 1 / 2 |
-| Mossa firmata | i due pugni insieme (un dito in mezzo) | U + I, oppure L | 4 + 5, oppure 3 |
-| Parry (solo contro la mossa speciale) | tasto PARRY al posto della Furia, appena parte | H | 7 |
-| Presa | pugno e calcio insieme (un dito in mezzo) | U + J, oppure O | 4 + 1, oppure 6 |
-| Furia | tasto rosso, appare a barra piena | P o spazio | 0 |
-| Parata | tieni indietro; giù e indietro per i colpi bassi | | |
-| Parata perfetta | premi indietro mentre arriva il colpo | | |
+| | Schermo | Tastiera |
+|---|---|---|
+| Movimento | leva | W A S D oppure frecce |
+| Pugno rapido / forte | giallo / rosso | U / I |
+| Calcio basso / alto | blu / verde | J / K |
+| Presa: afferra anche chi para | rapido + basso insieme | U + J, oppure O |
+| Colpo stella: la mossa personale. Cambia con la leva avanti o giù | rapido + forte insieme | U + I, oppure L |
+| Parry, solo contro la mossa speciale | PARRY, al posto dei tasti appena parte | H |
+| Furia, la mossa speciale | tasto rosso, appare a barra piena | P o spazio |
+| Parata | leva indietro; giù e indietro per i colpi bassi | |
+| Parata perfetta | leva indietro proprio mentre arriva il colpo | |
+| Liberarsi da una presa | un pugno, subito | U o I |
 
-I numeri del giocatore 2 sono quelli del tastierino. Funzionano anche i controller.
+I due tasti insieme non chiedono precisione: il secondo può arrivare fino a un decimo di secondo dopo. Sullo schermo basta anche un dito solo in mezzo ai due. Funzionano anche i controller.
+
+Il tutorial si presenta da solo alla prima apertura: dieci lezioni brevi, con il tasto giusto che si illumina. Resta in Allenamento.
+
+Ripetere sempre lo stesso tasto non conviene: dal terzo colpo di fila (dal quarto per il pugno rapido) si diventa "prevedibili", cioè il colpo parte in ritardo e fa meno male, finché non si cambia tasto o si aspetta un secondo e mezzo. I colpi alti passano sopra chi si abbassa. La regola sta in `NOIA`, in `js/sim.js`.
+
+La mossa speciale passa attraverso la guardia. Si evita in due modi: con il parry a tempo, oppure con la distanza (due colpetti indietro).
 
 La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, più in fretta quando si è messi male, e resta da un round all'altro.
 
 ## Storia, monete e negozio
 
-La storia, "La coppa scomparsa", ha dodici capitoli con tre stelle l'uno. Finirla sblocca la statua d'oro.
+La storia ha due parti, con tre stelle per capitolo. "La coppa scomparsa" (dodici capitoli) sblocca la statua d'oro; "Il tabellone sbagliato" (cinque) è dedicata agli ultimi arrivati e regala la maglia "Sei e sette".
 
 Le monete si guadagnano giocando: di più vincendo, alzando la difficoltà e parando bene, e ogni stella nuova della storia ne vale 40. Nel negozio si comprano vestiti e accessori che poi possono usare tutti i venticinque; si vedono anche nelle sfide online. Non cambiano la forza di nessuno. Monete, acquisti e stelle restano sul dispositivo.
+
+## Portare i progressi su un altro dispositivo
+
+Opzioni, I tuoi progressi. Il codice breve (otto lettere) si scrive a mano sull'altro dispositivo mentre la finestra è aperta. Quello lungo comincia per MZT, contiene tutto e vale sempre, anche senza internet. Prima di sostituire qualcosa il gioco mostra i due salvataggi a confronto, e per due settimane si può tornare indietro.
 
 ## Dove si cambiano le cose
 
@@ -47,12 +58,17 @@ Le monete si guadagnano giocando: di più vincendo, alzando la difficoltà e par
 - `js/testi.js`: rivali e finali del torneo
 - `js/anim.js`: guardie e animazioni scritte a mano
 - `js/clip.js`: colpi, cadute e rialzate presi da persone vere; si rigenera con gli script in `attrezzi/`
-- `js/posa.js`: scheletro e limiti delle articolazioni
+- `js/posa.js`: scheletro, limiti delle articolazioni e braccia che girano attorno al corpo invece di attraversarlo
 - `js/torneo.js`: calendario, classifica e tabellone dei tornei online
+- `js/scuola.js`: il tutorial, dieci lezioni
+- `js/progressi.js`: i codici per portare i progressi altrove; i suoi elenchi si allungano solo in fondo, altrimenti i codici vecchi non si leggono più
+- la guardia, in `js/app.js` (`riapri`, `guardia`): se il telefono chiude la grafica 3D la riapre a metà scontro, e se qualcosa resta fermo lo fa ripartire. Quello che succede si legge in fondo alle Opzioni
+- `js/ritmo.js`: quando fare i passi di gioco e quando disegnare, a qualunque frequenza dello schermo
+- `js/snello.js`: scolpisce le figure e toglie i triangoli che non si vedono; `js/gente.js` mette in posa il pubblico
 
 ## Online
 
-I due telefoni si trovano con un codice di quattro lettere attraverso due server MQTT pubblici, poi si collegano direttamente (WebRTC). Se il collegamento diretto non riesce, la partita passa dal server.
+I due telefoni si trovano con un codice di quattro lettere attraverso tre server MQTT pubblici, poi si collegano direttamente (WebRTC). Se il collegamento diretto non riesce, la partita passa dal server.
 
 I codici che cominciano per T sono tornei: da 2 a 16 persone, all'italiana o a eliminazione diretta; se si è dispari entra un bot. Si entra col codice o col link d'invito (`#CODICE`). I dati del torneo stanno su tutti i telefoni (`js/salone.js`): se chi l'ha creato esce o il telefono si blocca, si continua lo stesso. Chi manca per 90 secondi perde a tavolino lo scontro.
 

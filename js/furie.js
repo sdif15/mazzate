@@ -14,7 +14,7 @@ const TOCCO = { testata: 'testa', spallata: 'braL', mazzata: 'manR', gomito: 'av
 const ARTI = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', palmi: 'manR', girato: 'manR', martello: 'manR', corpo: 'manR', pugnoBasso: 'manL', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', capovolta: 'pieL', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manR', ...TOCCO };
 
 /* velo: scurisce l'arena dietro ai due, con linee di velocità del colore di chi attacca. Si disegna dopo l'arena e prima dei lottatori */
-class Velo {
+export class Velo {
   constructor(colore) {
     this.u = { buio: { value: 0 }, linee: { value: 0 }, lampo: { value: 0 }, t: { value: 0 }, col: { value: new T.Color(colore) }, asp: { value: 1 }, cen: { value: new T.Vector2(0, 0) } };
     this.m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, transparent: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
@@ -33,7 +33,7 @@ export class FuriaRegia {
     this.G = new T.Group(); this.G.position.set(this.o[0], 0, this.o[1]); this.G.rotation.y = Math.atan2(this.f[0], this.f[1]); this.scena.add(this.G); this.hA = this.figA.J.C[1]; this.hD = this.figD.J.C[1];
     this.fatti = new Set(); this.ev = {}; this.gesti = []; this.riprese = [[0, 'volto']]; this.forzeA = []; this.forzeD = []; this.agg_ = this.dopo_ = null; this.dettoFinale = null; this.ultima = ['m:fianchi', .2, .9, 'sorriso']; this.parole = {}; this.pietre = [];
     this.velo = new Velo(this.colore); this.scena.add(this.velo.m); this.crepa = this.carta(512, 512, g => crepe(g), 3, 3, { luce: 0 }); this.crepa.rotation.x = -PI / 2; this.onde = [0, 1].map(() => { const e = new T.Mesh(new T.RingGeometry(.80, 1, 56), new T.MeshBasicMaterial({ color: this.colore, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false, side: T.DoubleSide })); e.rotation.x = -PI / 2; e.visible = false; this.G.add(e); return e; }); this.terra = null;
-    this.B = this.dn.map(([t, d]) => ({ t, d })); (F[id] || F.sdif)(this); this.prepara(); this.dentro();
+    this.B = this.dn.map(([t, d]) => ({ t, d })); try { (F[id] || F.sdif)(this); this.prepara(); this.dentro(); } catch (e) { this.fine(); throw e; } // non deve restare niente a metà nella scena
   }
   /* --------- copione --------- */
   mosse(L) { L.forEach((x, i) => { const [an, o = {}] = Array.isArray(x) ? x : [x]; Object.assign(this.B[i], { an: an === '-' ? '' : an, ...o }); }); }

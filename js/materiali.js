@@ -13,7 +13,7 @@ uniform mat4 ossa[${N}];
 mat4 osso(){ return ossa[int(si.x+.5)]*sw.x + ossa[int(si.y+.5)]*sw.y + ossa[int(si.z+.5)]*sw.z + ossa[int(si.w+.5)]*sw.w; }`;
 
 export function matCorpo(mappa) {
-  return new T.ShaderMaterial({ uniforms: { ossa: { value: Array.from({ length: N }, () => new T.Matrix4()) }, mappa: { value: mappa }, lampo: { value: new T.Vector4(1, 1, 1, 0) }, aura: { value: new T.Vector4(1, .4, .1, 0) }, uDir: LUCE.dir, uChiave: LUCE.chiave, uOmbra: LUCE.ombra, uBordo: LUCE.bordo, uBordoDir: LUCE.bordoDir },
+  return new T.ShaderMaterial({ side: T.DoubleSide, uniforms: { ossa: { value: Array.from({ length: N }, () => new T.Matrix4()) }, mappa: { value: mappa }, lampo: { value: new T.Vector4(1, 1, 1, 0) }, aura: { value: new T.Vector4(1, .4, .1, 0) }, uDir: LUCE.dir, uChiave: LUCE.chiave, uOmbra: LUCE.ombra, uBordo: LUCE.bordo, uBordoDir: LUCE.bordoDir },
     vertexShader: PELLE_V + `
 varying vec3 vN, vP, vC, vT; varying vec4 vD; varying vec2 vU;
 void main(){ mat4 M = modelMatrix*osso(); vec4 p = M*vec4(position,1.); vP=p.xyz; vN=mat3(M)*normal; vC=tinta; vD=dat; vU=uv; vT=mat3(M)*tg; gl_Position=projectionMatrix*viewMatrix*p; }`,
@@ -21,7 +21,8 @@ void main(){ mat4 M = modelMatrix*osso(); vec4 p = M*vec4(position,1.); vP=p.xyz
 varying vec3 vN, vP, vC, vT; varying vec4 vD; varying vec2 vU;
 uniform sampler2D mappa; uniform vec4 lampo, aura; uniform vec3 uDir,uChiave,uOmbra,uBordo,uBordoDir;
 void main(){
-  vec3 n=normalize(vN), v=normalize(cameraPosition-vP); float tipo=floor(vD.y*255./40.+.5), ao=vD.x;
+  vec3 n=normalize(vN)*(gl_FrontFacing?1.:-1.), v=normalize(cameraPosition-vP); // una ciocca molto piegata può mostrare il rovescio: resta capello, non macchia nera
+  float tipo=floor(vD.y*255./40.+.5), ao=vD.x;
   bool pelo=tipo>1.5&&tipo<2.5, pelle=tipo<.5; vec4 t=pelo?vec4(0.):texture2D(mappa,vU)*(1.-vD.w); vec3 c=vC*(1.-t.a)+t.rgb; float filo=0.;
   // luce avvolgente: il passaggio dalla luce all'ombra è sempre sfumato
   float dl=dot(n,uDir), lu=n.y*.5+.5; float d=smoothstep(-.22,.30,dl); d*=mix(.60,1.,ao);
@@ -42,7 +43,7 @@ export function matContorno(ossa) {
   return new T.ShaderMaterial({ side: T.BackSide, uniforms: { ossa, spess: { value: 1 }, ink: { value: new T.Color('#1a1018') }, uRis: { value: new T.Vector2(1280, 720) } },
     vertexShader: PELLE_V + `
 uniform float spess; uniform vec2 uRis; varying vec3 vC;
-void main(){ mat4 M=modelMatrix*osso(); vec4 p=viewMatrix*M*vec4(position,1.); vec3 n=normalize(mat3(viewMatrix)*mat3(M)*(dot(tg,tg)>.2?tg:normal)); float d=-p.z; float w=clamp(d*.0019,.0022,.0100)*spess*(dat.z*255./200.); p.xyz+=n*w; vC=tinta; gl_Position=projectionMatrix*p; gl_Position.z+=.00006*gl_Position.w; }`,
+void main(){ mat4 M=modelMatrix*osso(); vec4 p=viewMatrix*M*vec4(position,1.); vec3 n=normalize(mat3(viewMatrix)*mat3(M)*(dot(tg,tg)>.2?tg:normal)); float d=-p.z; float w=clamp(d*.0019,.0022,.0100)*spess*(dat.z*255./200.)*(1.-smoothstep(.20,.55,dot(n,normalize(-p.xyz)))); /* il contorno sta dietro la sagoma: dove una ciocca è rovesciata non deve venire davanti */ p.xyz+=n*w; vC=tinta; gl_Position=projectionMatrix*p; gl_Position.z+=.00006*gl_Position.w; }`,
     fragmentShader: `varying vec3 vC; uniform vec3 ink; void main(){ gl_FragColor=vec4(mix(ink,vC*.30,.30),1.); }` });
 }
 export function matOmbra(ossa) {

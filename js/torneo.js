@@ -21,8 +21,9 @@ function avanza(M, m, chi, w = 0) { m.vin = chi; m.w = w; if (m.d >= 0) M[m.d][m
 export function comincia(T, caso = Math.random) { T.G = mescola(T.G, caso); T.M = T.tipo === 'elim' ? tabellone(T.G.length) : girone(T.G.length, T.ritorno); T.fase = 'gioco'; return T; }
 export const finita = m => m.vin !== -1 || m.w === 2; // w = 2: annullata
 const vera = m => m.a !== -2 && m.b !== -2;
-/** Incontri che si possono giocare adesso: tutti e due i giocatori noti e senza altri incontri arretrati. */
-export function pronti(T) { const occ = new Set(), o = []; if (T.fase !== 'gioco') return o; for (const m of T.M) { if (finita(m) || !vera(m)) continue; const { a, b } = m; if (a >= 0 && b >= 0 && !occ.has(a) && !occ.has(b)) o.push(m); if (a >= 0) occ.add(a); if (b >= 0) occ.add(b); } return o; }
+/** Incontri che si possono giocare adesso: tutti e due i giocatori noti e senza altri incontri arretrati.
+    Un bot non è mai occupato: può combattere su più telefoni insieme, così nessuno resta fermo ad aspettare che finisca con un altro. */
+export function pronti(T) { const occ = new Set(), o = [], uomo = k => k >= 0 && !(T.G[k] && T.G[k].bot); if (T.fase !== 'gioco') return o; for (const m of T.M) { if (finita(m) || !vera(m)) continue; const { a, b } = m; if (a >= 0 && b >= 0 && !occ.has(a) && !occ.has(b)) o.push(m); if (uomo(a)) occ.add(a); if (uomo(b)) occ.add(b); } return o; }
 /** Segna un risultato. vin: posizione del vincitore, s: round vinti da a e da b. Restituisce true se cambia qualcosa. */
 export function segna(T, i, vin, s = null, w = 0) {
   const m = T.M[i]; if (!m || finita(m) || T.fase !== 'gioco') return false; if (vin === -1) { if (w !== 2 || T.tipo === 'elim') return false; m.w = 2; } else { if (vin !== m.a && vin !== m.b) return false; m.s = s || (vin === m.a ? [T.vinti, 0] : [0, T.vinti]); avanza(T.M, m, vin, w); }
@@ -42,9 +43,3 @@ export function classifica(T) {
 export const turni = T => Math.max(0, ...T.M.map(m => m.r)) + 1;
 export function nomeTurno(T, r) { if (T.tipo !== 'elim') return T.M.some(m => m.r === r && m.sp) ? 'Spareggio' : 'Giornata ' + (r + 1); const m = turni(T) - r; return m === 1 ? 'Finale' : m === 2 ? 'Semifinali' : m === 3 ? 'Quarti' : m === 4 ? 'Ottavi' : 'Turno ' + (r + 1); }
 export function campione(T) { if (T.fase !== 'fine') return -1; const u = T.M[T.M.length - 1]; return T.tipo === 'elim' || u && u.sp ? u.vin : classifica(T)[0].k; }
-/** Controlla un torneo arrivato dalla rete: se qualcosa non torna, null. */
-export function valido(T) {
-  if (!T || typeof T !== 'object' || !Number.isInteger(T.v) || !['girone', 'elim'].includes(T.tipo) || !['attesa', 'gioco', 'fine'].includes(T.fase) || !Array.isArray(T.G) || T.G.length > MAX || !Array.isArray(T.M) || T.M.length > 260) return null; const n = T.G.length, idx = x => Number.isInteger(x) && x >= -2 && x < n;
-  if (T.M.some((m, i) => !m || m.i !== i || !idx(m.a) || !idx(m.b) || !idx(m.vin) || m.s && (!Array.isArray(m.s) || m.s.length !== 2 || m.s.some(x => !Number.isInteger(x) || x < 0 || x > 9)))) return null;
-  return { v: T.v, tipo: T.tipo, ritorno: !!T.ritorno, vinti: Math.min(3, Math.max(1, T.vinti | 0)), fase: T.fase, capo: String(T.capo || '').slice(0, 12), n: T.n | 0, G: T.G.map(g => ({ id: String(g.id).slice(0, 12), nome: String(g.nome || 'Amico').slice(0, 14), pg: String(g.pg || '').slice(0, 14), ab: g.ab ? 1 : 0 })), M: T.M.map((m, i) => ({ i, r: m.r | 0, a: m.a, b: m.b, vin: m.vin, s: m.s || null, w: m.w | 0, ...(m.sp ? { sp: 1 } : {}), ...(T.tipo === 'elim' || m.sp ? { d: Number.isInteger(m.d) && m.d < T.M.length ? m.d : -1, p: m.p ? 1 : 0 } : {}) })) };
-}

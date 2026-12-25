@@ -20,7 +20,7 @@ Quando cambi un file, aumenta `VERSIONE` in cima a `sw.js`: i telefoni la cercan
 | Calcio basso / alto | blu / verde | J / K |
 | Presa: afferra anche chi para | rapido + basso insieme | U + J, oppure O |
 | Colpo stella: la mossa personale. Cambia con la leva avanti o giù | rapido + forte insieme | U + I, oppure L |
-| Parry, solo contro la mossa speciale | PARRY, al posto dei tasti appena parte | H |
+| Parry, solo contro la mossa speciale | PARRY, al posto dei tasti appena parte | H, con lo stesso cerchio sullo schermo |
 | Furia, la mossa speciale | tasto rosso, appare a barra piena | P o spazio |
 | Parata | leva indietro; giù e indietro per i colpi bassi | |
 | Parata perfetta | leva indietro proprio mentre arriva il colpo | |
@@ -33,6 +33,8 @@ Il tutorial si presenta da solo alla prima apertura: dieci lezioni brevi, con il
 Ripetere sempre lo stesso tasto non conviene: dal terzo colpo di fila (dal quarto per il pugno rapido, dal secondo per il colpo stella) si diventa "prevedibili", cioè il colpo parte in ritardo e fa meno male, finché non si cambia tasto o si aspetta un secondo e mezzo. I colpi alti passano sopra chi si abbassa. La regola sta in `NOIA`, in `js/sim.js`. In ginocchio si crolla una volta sola per combo, e chi si rialza può già parare: nessuno può restare bloccato.
 
 La mossa speciale passa attraverso la guardia. Si evita in due modi: con il parry a tempo, oppure con la distanza (due colpetti indietro).
+
+Per il parry basta seguire il cerchio: si chiude, tocca il pulsante e diventa verde. Da lì al colpo passano quattro decimi di secondo, e chi preme in quel momento para sempre, anche se era a metà di un calcio. Troppo presto non vale e blocca il pulsante per un terzo di secondo: tartassarlo non serve. In ginocchio, in aria e a terra non si può, e il pulsante non compare. Per allenarsi: Allenamento libero, pausa, manichino «mossa speciale».
 
 La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, più in fretta quando si è messi male, e resta da un round all'altro.
 

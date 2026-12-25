@@ -4,14 +4,18 @@ import { MOSSE, elenco, TENUTA, quota, istante } from './mosse.js';
 
 export const I = { AV: 1, IN: 2, GIU: 4, SU: 8, P1: 16, P2: 32, C1: 64, C2: 128, PR: 256, ST: 512, FU: 1024, NP: 8192, PY: 16384 }; // NP: parata normale, mai perfetta (la usa solo il computer) · PY: parry, a tempo
 export const TUTTI = 32767; const BOTT = 16 | 32 | 64 | 128 | 256 | 512 | 1024 | 16384;
-export const VITA = 170, MURO = 5.6, FPS = 60, CARICA = 1000, RABBIA = .30, PERFETTA = 7, PARRY = [9, 15], PARRYF = 32; // parry: finestra buona per i colpi normali e per la mossa speciale, e quanto resta scoperto chi sbaglia tempo
+export const VITA = 170, MURO = 5.6, FPS = 60, CARICA = 1000, RABBIA = .30, PERFETTA = 7, PARRY = 9, PARRYF = 32; // parry: finestra buona per i colpi normali, e quanto resta scoperto chi sbaglia tempo
+/* Il parry contro la mossa speciale. I numeri sono fotogrammi, sessanta al secondo. Quando l'altro si accende il tempo si ferma per ACCESA, poi parte il colpo.
+   Il cerchio sullo schermo tocca il pulsante a TOCCA dal colpo e da lì in poi è verde: chi preme mentre è verde para sempre, e vale anche chi anticipa di un soffio (BUONO).
+   Chi preme troppo presto non perde l'occasione, ma il pulsante si blocca per BLOCCO: chi lo tartassa non para mai. */
+export const ACCESA = 36, TOCCA = 24, BUONO = 30, BLOCCO = 20;
 /* Carica della Furia: cresce colpendo, incassando e parando. Chi è messo male la riempie più in fretta, così può ribaltare lo scontro. */
 const carica = (p, n) => { p.ca = min(CARICA, p.ca + floor(p.hp <= VITA * RABBIA ? n * 1.5 : n)); };
 export const pronta = p => p.ca >= CARICA && p.hp > 0;
 const G = .0043, SCALA = [1, .75, .62, .52, .44, .38, .32, .28];
 const { sqrt, min, max, abs, floor } = Math;
 
-const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, cro: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, um: 99, b2: 0, bd2: 0, b3: 0, bd3: 0, bq: 0, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, win: 0, sol: 0, ins: 0, pren: '', lat: 0, rk: '', rn: 0, rt: -999, no: 0 });
+const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, cro: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, um: 99, b2: 0, bd2: 0, b3: 0, bd3: 0, bq: 0, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, win: 0, sol: 0, ins: 0, pren: '', lat: 0, rk: '', rn: 0, rt: -999, no: 0, arr: 0, py: 0, pl: 0 });
 
 /** Nuovo incontro. o: { p:[{id,abito,aiuto}], vinti: round da vincere, tempo: secondi, allena } */
 export function crea(o) {
@@ -26,6 +30,18 @@ const libero = p => p.st === 'f' || p.st === 'a' || p.st === 'i' || p.st === 'g'
 const inAria = p => p.st === 'v';
 const va = (p, st) => { p.st = st; p.t = 0; if (st !== 'm') { p.mv = ''; p.seg = ''; p.arm = 0; p.b2 = p.b3 = p.bq = 0; } };
 const premuto = (p, k) => (p.inp & k) && !(p.pre & k);
+
+/** Quanti fotogrammi mancano al colpo della mossa speciale che sta arrivando addosso a "chi" (0 o 1), fermo immagine compreso. 0: non arriva niente. */
+export const arriva = (S, chi) => { const q = S.p[1 - chi], m = q.st === 'm' ? MOSSE[q.mv] : null; return m && m.furia && !q.hit && q.t < m.s + m.a && S.fase === 'lotta' ? max(1, m.s - q.t + S.hs) : 0; };
+/** Chi è in piedi può sempre provare il parry, anche a metà di un calcio o mentre incassa un pugno. In ginocchio, in aria e a terra no, e nemmeno chi ha già acceso la sua mossa speciale. */
+const IN_PIEDI = new Set(['f', 'a', 'i', 'g', 'sa', 'co', 'si', 'sl', 'sw', 'sal', 'm', 'h', 'pa', 'pb', 'py', 'ri']);
+export const puoParry = p => p.hp > 0 && IN_PIEDI.has(p.st) && !(p.st === 'm' && MOSSE[p.mv]?.furia);
+/* py: 1 quando il parry è stato preso a tempo · pl: per quanto resta bloccato dopo averci provato troppo presto */
+function tempismo(S, chi, inp) {
+  const p = S.p[chi], n = arriva(S, chi); p.arr = n ? 1 : 0; if (!n) { p.py = p.pl = 0; return; } if (p.pl) p.pl--;
+  if (!(inp & I.PY) || p.inp & I.PY || p.py || !puoParry(p)) return;
+  if (n <= BUONO && !p.pl) { p.py = 1; S.ev.push(['parry', chi]); } else { p.pl = BLOCCO; S.ev.push(['presto', chi]); }
+}
 
 /* direzione + tasto → mossa */
 function trova(p, tasto, dir) {
@@ -55,7 +71,7 @@ function avvia(p, id, S) {
 function agisci(p, S) {
   if (p.ba > 9 || !p.b) return false; const b = p.b, d = p.bd; let id = '';
   if (b & I.PY) { va(p, 'py'); p.b = 0; p.ba = 99; S.ev.push(['parry', S.p.indexOf(p)]); return true; }
-  if (b & I.FU) { if (!pronta(p)) return false; id = 'furia_' + p.id; p.ca = 0; avvia(p, id, S); S.hs = 24; S.ev.push(['accende', S.p.indexOf(p)]); return true; }
+  if (b & I.FU) { if (!pronta(p)) return false; id = 'furia_' + p.id; p.ca = 0; avvia(p, id, S); S.hs = ACCESA; S.ev.push(['accende', S.p.indexOf(p)]); return true; }
   else if (b & I.PR || (b & (I.P1 | I.C1)) === (I.P1 | I.C1) || (b & (I.P2 | I.C2)) === (I.P2 | I.C2)) id = d & I.AV || d & I.IN ? 'presa2' : 'presa1';
   else if (b & I.ST || (b & (I.P1 | I.P2)) === (I.P1 | I.P2)) id = trova(p, 'S', d);
   else if (b & I.P1) id = trova(p, '1', d); else if (b & I.P2) id = trova(p, '2', d); else if (b & I.C1) id = trova(p, '3', d); else if (b & I.C2) id = trova(p, '4', d);
@@ -67,6 +83,7 @@ const insiemeA = b => (b & (I.P1 | I.C1)) === (I.P1 | I.C1) || (b & (I.P2 | I.C2
 
 /* Un tasto appena premuto. Dentro una serie chi preme in fretta non perde colpi: i tasti in più aspettano il loro turno (al massimo due). */
 function premi(p, giu, inp) {
+  if (p.arr) { giu &= ~I.PY; if (!giu) return; } // con la mossa speciale in arrivo il parry lo decide "tempismo"
   const insieme = p.um <= 3; p.um = 0; const d = inp & 15;
   if (p.st === 'm' && p.sol && !(giu & p.sol) && p.t <= insiemeA(p.sol | giu)) { p.b = p.sol | giu; p.bd = d; p.ba = 0; p.b2 = p.b3 = p.bq = 0; p.ins = 1; return; }
   if (p.st === 'm' && !(giu & (I.FU | I.PY)) && (p.b2 || p.seg || p.b && !insieme && (p.ba < 8 || p.bq))) { if (insieme && p.b2) { if (p.b3) p.b3 |= giu; else p.b2 |= giu; } else if (!p.b2) { p.b2 = giu; p.bd2 = d; } else if (!p.b3) { p.b3 = giu; p.bd3 = d; } return; }
@@ -93,6 +110,8 @@ const muovi = (p, d, lat = 0) => { p.x += p.fx * d - p.fz * lat; p.z += p.fz * d
 
 function passo(p, q, S) {
   p.t++; if (p.inv > 0) p.inv--; if (p.ws < 99) p.ws++; const i = p.inp, me = S.p.indexOf(p), segno = me === 0 ? -1 : 1, pr = p.pren; p.pren = '';
+  // parry a tempo: si lascia quello che si stava facendo e si aspetta il colpo
+  if (p.py && p.st !== 'py' && p.st !== 'sal' && p.st !== 'ri') { if (p.st === 'h') fineCombo(p); va(p, 'py'); p.b = 0; p.ba = 99; }
   switch (p.st) {
     case 'f': case 'a': case 'i': case 'g': {
       if (agisci(p, S)) return; const ta = premuto(p, I.AV), tb = premuto(p, I.IN);
@@ -145,7 +164,7 @@ const spingi = (d, a, m) => { d.kx = a.fx * m * .18; d.kz = a.fz * m * .18; };
 
 function puoParare(d, lv) {
   if (d.molle && !(d.inp & I.IN)) return ''; // il manichino fermo dell'allenamento
-  const giu = !!(d.inp & I.GIU); if (d.st === 'py') return d.t <= PARRY[1] ? (lv === 'b' ? 'pb' : 'pa') : '';
+  const giu = !!(d.inp & I.GIU); if (d.st === 'py') return d.t <= 15 ? (lv === 'b' ? 'pb' : 'pa') : '';
   if (d.st === 'pa' || d.st === 'pb') { const g = giu; return lv === 'b' ? (g || d.aiuto ? 'pb' : '') : lv === 'm' ? (g ? '' : 'pa') : g ? 'pb' : 'pa'; }
   if (d.st === 'ri') return d.hk === 'K' || !(d.inp & I.IN || d.aiuto) ? '' : lv === 'b' ? (giu || d.aiuto ? 'pb' : '') : lv === 'm' && giu ? '' : 'pa'; // chi si sta rialzando può già parare, tenendo indietro
   if (d.st === 'g') return lv === 'b' || lv === 's' ? 'pb' : '';
@@ -171,9 +190,9 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
   else {
     if (d.st === 'g' && m.lv === 'a') return; if (dm && dm.gi && m.lv === 'a' && d.t > 4) return; if (dm && dm.sa && m.lv === 'b' && d.t > dm.s * .4 && d.t < dm.s + dm.a + 6) return; if (d.st === 'sal' && d.t > 6 && d.t < 30 && m.lv === 'b') return; if (d.st === 'sal' && m.lv === 'a' && d.y > .4) return; if (d.st === 'ri' && d.hk !== 'N' && d.t < 20) return;
     if (dm && dm.cm && d.t >= dm.cm[0] && d.t <= dm.cm[1] && m.lv !== 'b' && !m.furia) { a.hit = 2; S.ev.push(['contro', id, ia]); S.hs = 14; a.st = 'cr'; a.cro = 1; a.t = 0; a.mv = ''; a.hk = 'M'; danno(a, d, dm.d, S); a.cn = 1; a.cd = dm.d; d.t = dm.cm[1] + 1; spingi(a, d, .15); return; }
-    const g = m.lv === 'x' ? '' : puoParare(d, m.lv);
+    const tempo = m.furia && d.py, g = tempo ? 'pa' : m.lv === 'x' ? '' : puoParare(d, m.lv);
     // parata perfetta: la guardia si è alzata all'ultimo istante. Chi attacca resta scoperto e chi para si carica
-    if (g && !m.px && (d.st === 'py' ? d.t <= PARRY[m.furia ? 1 : 0] : d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= (m.furia ? 12 : PERFETTA))) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = m.furia ? 54 : 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; d.st = g; d.t = 0; d.mv = ''; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 24 : 13; S.ev.push(['perfetta', id, ia, m.furia ? 1 : 0]); return; }
+    if (g && !m.px && (tempo || (d.st === 'py' ? !m.furia && d.t <= PARRY : d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= (m.furia ? 12 : PERFETTA)))) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = m.furia ? 54 : 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; if (tempo) fineCombo(d); va(d, g); d.y = 0; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 24 : 13; S.ev.push(['perfetta', id, ia, m.furia ? 1 : 0]); return; }
     // la mossa speciale passa attraverso la guardia: si evita con la distanza o con il parry a tempo
     if (g && m.furia) S.ev.push(['sfonda', id]);
     else if (g) { a.hit = 2; carica(d, 26 + m.d); carica(a, 10); const resto = m.s + m.a + m.r - t; d.st = g; d.t = 0; d.mv = ''; d.stun = max(9, resto + m.bl); spingi(d, a, m.pb ?? .28); S.hs = m.d > 18 ? 6 : 4; if (m.chip) d.hp = max(min(d.hp, 1), d.hp - max(1, floor(m.d * .12))); S.ev.push(['parata', id, g, m.d, ia]); return; }
@@ -229,7 +248,7 @@ function muri(S) {
 /** Avanza di un fotogramma con i comandi dei due giocatori. Modifica e restituisce S. */
 export function avanza(S, i0, i1) {
   S.f++; S.ev.length = 0; const [p, q] = S.p;
-  if (S.sl > 0) S.sl--;
+  if (S.sl > 0) S.sl--; tempismo(S, 0, i0); tempismo(S, 1, i1);
   if (S.hs > 0) { S.hs--; for (const [a, i] of [[p, i0], [q, i1]]) { const g = (i & BOTT) & ~(a.inp & BOTT); a.um++; if (g && S.fase === 'lotta') premi(a, g, i); if (S.fase === 'lotta') prenota(a, i, a === p ? -1 : 1); a.pre = a.inp; a.inp = i; } return S; }
   S.ft++; const gioca = S.fase === 'lotta'; comandi(p, gioca ? i0 : 0); comandi(q, gioca ? i1 : 0);
   if (S.fase === 'intro') { p.t++; q.t++; if (S.ft >= 230 || (S.ft > 20 && (((i0 | i1) & BOTT)))) { S.fase = 'via'; S.ft = 0; va(p, 'f'); va(q, 'f'); } guarda(p, q); guarda(q, p); return S; }

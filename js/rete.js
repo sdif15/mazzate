@@ -5,7 +5,7 @@
 import { avanza, copia, impronta, TUTTI } from './sim.js';
 import { stilePulito } from './accessori.js';
 // cambia quando cambiano le regole dello scontro: versioni diverse non si incontrano, altrimenti vedrebbero scontri diversi
-export const REGOLE = '2.0';
+export const REGOLE = '2.1';
 const SERVER = window.MZT_SERVER || ['wss://broker.hivemq.com:8884/mqtt', 'wss://test.mosquitto.org:8081/mqtt', 'wss://broker.emqx.io:8084/mqtt'], LET = 'BCDFGHLMNPRSTVZ', enc = new TextEncoder(), dec = new TextDecoder();
 export const uid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 /* Il telefono è in secondo piano? Nelle app sulla schermata Home di iPhone la pagina a volte resta segnata come nascosta anche mentre la si usa,

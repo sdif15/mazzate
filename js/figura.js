@@ -7,6 +7,7 @@ import { dipingiStoffa } from './stoffa.js';
 import { Scheletro, mescola, specchia, NP, vec } from './posa.js';
 import { leggi, fase, ferma, corsa, BASI, COLPI } from './anim.js';
 import { MOSSE, LOTTATORI, quota } from './mosse.js';
+import { ACCESA } from './sim.js';
 const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, liscio = t => t * t * (3 - 2 * t);
 
 /* arto che colpisce, per la scia e per la mira */
@@ -53,10 +54,10 @@ export class Figura {
       case 'sa': an('m', 'scatto', t / 17, 3); break; case 'co': this.ph += .046 * passi; corsa(g, this.ph, o); n = 5; viso = 'urlo'; break; case 'si': an('m', 'scattoI', t / 20, 3); break;
       case 'sl': an('m', (p.lato > 0) !== this.spec ? 'latoR' : 'latoL', t / 16, 3); k += p.lato; break;
       case 'sal': an('m', 'salta', t / 34, 3); break;
-      case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else an('c', m.an, fase(max(0, t), m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
+      case 'm': { const m = MOSSE[p.mv]; if (!m) break; if (m.cm) { an('c', 'afferra', t < 4 ? t / 4 : t < m.cm[1] ? 1 : 2 + (t - m.cm[1]) / 16, 3); } else if (m.moto) { an('m', m.an, t < m.s ? .6 * t / m.s : .6 + .4 * min(1, (t - m.s) / (m.r + 6)), 4); } else if (m.furia && t < m.s * .5) { an('c', m.an, .5 * liscio(min(1, t ? 1 : (ACCESA - S.hs) / 20)), 4); if (S.hs > 0) { const z = sin(S.hs * 2.4) * .006 * min(1, (ACCESA - S.hs) / 14); o[0] += z; } } else an('c', m.an, fase(max(0, t), m.s, m.a, m.r), m.s < 13 ? 3 : 4); k += p.mv + (p.mv === this.uMv && t < this.uT ? '*' : ''); if (k.endsWith('*') && this.chiave === k) k += '*'; this.uMv = p.mv; this.uT = t;
         if (t > m.s - 5 && t < m.s + m.a + 3) { viso = 'urlo'; this.ossaScia = ARTO[m.an]; } if (!m.cm && !m.moto && avv) this.mira(o, m, t, avv); break; }
       case 'pa': an('m', 'parataA', t / max(12, p.stun), 2); break; case 'pb': an('m', 'parataB', t / max(12, p.stun), 2); break;
-      case 'py': an('m', 'parataA', t < 5 ? .05 + t * .03 : .25 + (t - 5) * .02, 2); viso = 'urlo'; break;
+      case 'py': an('m', 'parataA', t < 5 ? .05 + t * .04 : p.py ? .25 : .25 + (t - 5) * .02, this.stato === 'm' ? 5 : 3); viso = 'urlo'; break;
       case 'h': an('m', { A: 'colpitoA', M: 'colpitoM', B: 'colpitoB', F: 'barcolla' }[p.hk] || 'colpitoA', t / max(p.stun, 18), 2); k += p.cn; viso = 'dolore'; break;
       case 'cr': an('m', 'crolla', t / 74, 3); viso = 'dolore'; this.prono = true; break;
       case 'v': viso = 'dolore'; this.prono = false; if (p.hk === 'S') an('m', 'avvita', min(1, t / 36), 3); else if (p.hk === 'J') { an('m', 'colpitoV', min(1, t / 26), 2); k += p.cj; } else if (p.hk === 'K') { an('m', 'vola', min(1, .25 + t / 40), 3); k += p.cj; } else an('m', 'vola', clamp((.104 - p.vy) / .22, 0, 1), 4); if (this.primaV !== 'v') this.daPiedi = true; else if (t < this.tV) this.daPiedi = false; this.tV = t; giuPer = p.vy < .02 || p.hk !== 'L' ? 1 - liscio(clamp((p.y - .02) / .85, 0, 1)) : 0; if (this.daPiedi && p.hk === 'K') giuPer *= liscio(clamp((t - 2) / 15, 0, 1)); break; // chi parte da in piedi non si affloscia di colpo

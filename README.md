@@ -9,7 +9,7 @@ Picchiaduro 3D da browser con i ventisette del gruppo. Gira su telefono, tablet 
 
 Dopo la prima apertura funziona anche senza internet, tranne le sfide online.
 
-Quando cambi un file, aumenta `VERSIONE` in cima a `sw.js`: i telefoni si aggiornano da soli. Se cambiano le regole dello scontro (`sim.js`, `mosse.js`) aumenta anche `REGOLE` in `rete.js`: chi ha la versione vecchia non può sfidare online chi ha la nuova. L'app Android va invece ricostruita e riscaricata.
+Quando cambi un file, aumenta `VERSIONE` in cima a `sw.js`: i telefoni la cercano appena si apre il gioco e si aggiornano da soli (`js/versione.js`). Se cambiano le regole dello scontro (`sim.js`, `mosse.js`) aumenta anche `REGOLE` in `rete.js`: chi ha la versione vecchia non può sfidare online chi ha la nuova. L'app Android va invece ricostruita e riscaricata: quando sul sito c'è una versione più nuova lo dice lei.
 
 ## Comandi
 

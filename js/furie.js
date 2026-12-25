@@ -16,13 +16,14 @@ const ARTI = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', mo
 /* velo: scurisce l'arena dietro ai due, con linee di velocità del colore di chi attacca. Si disegna dopo l'arena e prima dei lottatori */
 export class Velo {
   constructor(colore) {
-    this.u = { buio: { value: 0 }, linee: { value: 0 }, lampo: { value: 0 }, t: { value: 0 }, col: { value: new T.Color(colore) }, asp: { value: 1 }, cen: { value: new T.Vector2(0, 0) } };
+    this.u = { buio: { value: 0 }, linee: { value: 0 }, lampo: { value: 0 }, t: { value: 0 }, col: { value: new T.Color(colore) }, asp: { value: 1 }, cen: { value: new T.Vector2(0, 0) }, iri: { value: 0 } }; // iri: ogni linea ha il suo colore dell'arcobaleno
     this.m = new T.Mesh(new T.PlaneGeometry(2, 2), new T.ShaderMaterial({ uniforms: this.u, depthTest: false, depthWrite: false, transparent: false, blending: T.CustomBlending, blendEquation: T.AddEquation, blendSrc: T.OneFactor, blendDst: T.SrcAlphaFactor, blendSrcAlpha: T.ZeroFactor, blendDstAlpha: T.OneFactor,
       vertexShader: 'varying vec2 v; void main(){ v=position.xy; gl_Position=vec4(position.xy,0.,1.); }',
-      fragmentShader: `precision highp float; varying vec2 v; uniform float buio,linee,lampo,t,asp; uniform vec3 col; uniform vec2 cen;
+      fragmentShader: `precision highp float; varying vec2 v; uniform float buio,linee,lampo,t,asp,iri; uniform vec3 col; uniform vec2 cen;
         float h(float n){ return fract(sin(n*91.7)*4375.85); }
+        vec3 tinta(float x){ return clamp(abs(fract(x+vec3(0.,.667,.333))*6.-3.)-1.,0.,1.); }
         void main(){ vec2 q=(v-cen)*vec2(max(asp,1.),max(1./asp,1.)); float r=length(q), a=atan(q.y,q.x)*15.9155, i=floor(a), f=fract(a), s=floor(t*.4); float n=h(i+s*13.), w=smoothstep(0.,.35,f)*smoothstep(1.,.65,f); float l=step(.60,n)*w*smoothstep(.55+.5*h(i*3.+s),1.5,r);
-          vec3 base=mix(vec3(.05,.03,.07),col,.20)*buio*(.55+.35*exp(-r*r*.9)); vec3 c=base+mix(col,vec3(1.),.35)*l*linee*.9; float al=1.-buio*.86; al*=1.-l*linee*.5; gl_FragColor=vec4(mix(c,mix(col,vec3(1.),.25),lampo),al*(1.-lampo)); }` }));
+          vec3 base=mix(vec3(.05,.03,.07),col,.20)*buio*(.55+.35*exp(-r*r*.9)); vec3 k=mix(col,tinta(h(i*7.+s)),iri); vec3 c=base+mix(k,vec3(1.),.35-.15*iri)*l*linee*.9; float al=1.-buio*.86; al*=1.-l*linee*.5; gl_FragColor=vec4(mix(c,mix(col,vec3(1.),.25),lampo),al*(1.-lampo)); }` }));
     this.m.frustumCulled = false; this.m.renderOrder = .5; }
 }
 
@@ -66,13 +67,13 @@ export class FuriaRegia {
     const TA = this.TA = [], K = []; let zA = 0; this.B.forEach(b => { if (!b.an || b.fermo) return; const d = TD[max(0, b.t - 1)]; b.z = d.z - .13 - b.tz + (b.dz || 0); b.y = b.sa ? max(b.sa === 1 ? .12 : b.sa, d.y + .95 - b.ty) : 0; K.push(b); });
     for (let t = 0; t < n; t++) { let y2 = 0; const i = K.findIndex(b => b.t > t), a = i < 0 ? K[K.length - 1] : K[i - 1], b = i < 0 ? null : K[i]; if (b) { const t0 = max(a ? a.t + a.st : 0, b.t - b.L - (b.corsa || 3)), z0 = a ? a.z : 0; zA = mx(z0, b.z, li(tra(t, t0, b.t - 1))); } else zA = a ? a.z : 0; if (a && a.y) y2 = max(y2, a.y * (1 - li(tra(t, a.t + a.st, a.t + a.st + 16)))); if (b && b.y) y2 = max(y2, b.y * sin(tra(t, b.t - b.L * .7, b.t) * PI / 2)); let q = { x: 0, y: y2, z: zA }; const fo = this.forzeA.find(q => t >= q[0] && t < q[1]); if (fo) q = { ...q, ...fo[2](tra(t, fo[0], fo[1]), q, t) }; TA.push(q); }
   }
-  /* se il volo finirebbe oltre il muro, tutta la scena arretra: lo stacco di camera all'inizio e alla fine non lo fa notare */
+  /* se il volo finirebbe oltre il muro, tutta la scena arretra: lo stacco di camera all'inizio e alla fine non lo fa notare. */
   dentro() { const zM = max(...this.TD.map(d => d.z)) + .3, zm = min(0, ...this.TA.map(a => a.z)) - .3, [fx, fz] = this.f, L = 5.0; let k = 0; const fuori = q => { let e = 0; for (const z of [zM, zm]) { const x = this.o[0] + fx * (z - q), y = this.o[1] + fz * (z - q); e = max(e, abs(x) - L, abs(y) - L); } return e; }; let mig = fuori(0); for (let q = -3; q <= 6; q += .2) { const e = fuori(q); if (e < mig - .01) { mig = e; k = q; } } this.sh = mig < fuori(0) ? [-fx * k, -fz * k] : [0, 0]; }
   posto(a) { this.o = [a.x + this.sh[0], a.z + this.sh[1]]; this.G.position.set(this.o[0], 0, this.o[1]); }
   /* --------- pose --------- */
   posa(chi, t) {
     t = min(max(0, t | 0), this.D_); if (chi === 'D') { const d = this.TD[t]; return { tipo: 'm', nome: d.nome, u: d.u, viso: d.viso, k: d.k, y: d.y, n: d.n, giu: d.giu }; }
-    const y = this.TA[t].y, ge = this.gesti.find(g => t >= g[0] && t < g[1]); if (ge) { const [t0, t1, an, u0, u1, viso] = ge, [tipo, nome] = an.split(':'); return { tipo, nome, u: mx(u0, u1, tra(t, t0, t1)), viso: viso || 'deciso', k: 'g' + t0, y, n: 5 }; }
+    const y = this.TA[t].y, ge = this.gesti.find(g => t >= g[0] && t < g[1]); if (ge) { const [t0, t1, an, u0, u1, viso, n = 5] = ge, [tipo, nome] = an.split(':'); return { tipo, nome, u: mx(u0, u1, tra(t, t0, t1)), viso: viso || 'deciso', k: 'g' + t0, y, n }; }
     const L = this.B.filter(b => b.an), i = L.findIndex(b => b.t > t), p = i < 0 ? L[L.length - 1] : L[i - 1], b = i < 0 ? null : L[i];
     if (b && t >= b.t - b.L) { const q = (t - b.t + b.L) / b.L; return { tipo: 'c', nome: b.an, u: b.fin ? (q < .74 ? li(q / .74) * .5 : .5 + (q - .74) / .26 * .5) : q, viso: q > .5 ? 'urlo' : b.viso || 'deciso', k: 'b' + b.t, y, n: b.fin ? 5 : 3 }; }
     if (p) { const e = t - p.t; if (!b && e > p.st + 13) { const [an, u0, u1, viso] = this.ultima, [tipo, nome] = an.split(':'); return { tipo, nome, u: mx(u0, u1, tra(t, p.t + p.st + 13, this.D_)), viso, k: 'ultima', y, n: 9 }; } return { tipo: 'c', nome: p.an, u: e < p.st ? 1 + .15 * e / p.st : min(3, 1.15 + (e - p.st) / (p.fin ? 14 : 9)), viso: e < p.st + 5 ? 'urlo' : 'deciso', k: 'b' + p.t, y, n: 3 }; }
@@ -82,7 +83,7 @@ export class FuriaRegia {
   posD(t) { const d = this.TD[min(max(0, t | 0), this.D_)]; return [d.x, d.y, d.z - this.r, d.rot]; }
   /* --------- oggetti --------- */
   ogg(fn, o = {}) { const p = new Pezzi(); fn(p); const m = p.maglia({ china: o.china ?? 1.2, sempre: 1, bordo: .2 }); m.visible = !!o.vis; m.traverse(q => { q.renderOrder = 3; }); this.G.add(m); return m; }
-  carta(w, h, fn, sw, sh, o = {}) { const m = new T.Mesh(new T.PlaneGeometry(sw, sh), matTela(tela(w, h, fn), { trasp: 1, luce: 1, doppio: 1, sempre: 1, ...o })); m.renderOrder = 6; m.visible = false; this.G.add(m); return m; }
+  carta(w, h, fn, sw, sh, o = {}) { const x = tela(w, h, fn), m = new T.Mesh(new T.PlaneGeometry(sw, sh), matTela(x, { trasp: 1, luce: 1, doppio: 1, sempre: 1, ...o })); (this.immagini ||= []).push(x); m.renderOrder = 6; m.visible = false; this.G.add(m); return m; }
   scritta(txt, alt, col = '#ffc629') { const w = 1024, h = 320; const m = this.carta(w, h, g => { g.font = "400 210px 'Alfa Slab One', Impact, serif"; const k = min(1, 940 / g.measureText(txt).width); g.translate(w / 2, h / 2); g.scale(k, k); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; g.lineWidth = 46; g.strokeStyle = INK; g.strokeText(txt, 0, 0); g.fillStyle = col; g.fillText(txt, 0, 0); }, alt * 3.2, alt); m.rotation.y = -this.s * PI / 2; return m; }
   metti(m, x, y, z, ry) { m.position.set(x * this.s, y, z); if (ry !== undefined) m.rotation.y = ry * this.s; return m; }
   W(x, y, z) { const [fx, fz] = this.f; x *= this.s; return [this.o[0] + fx * z + fz * x, y, this.o[1] + fz * z - fx * x]; }
@@ -114,7 +115,7 @@ export class FuriaRegia {
   }
   cam(t) {
     const R = this.riprese; let i = 0; while (i < R.length - 1 && t >= R[i + 1][0]) i++; if (this.uR !== i) { this.uR = i; if (R[i][1] === 'volto' || R[i][1] === 'occhi') this.fx.zittisci(); } this.figD.gruppo.visible = R[i][1] !== 'volto' && R[i][1] !== 'occhi'; // nei primi piani chi subisce non copre il viso
-    let [p, l, f] = this.vista(R[i][1], t, t - R[i][0], R[i][2]); for (const b of this.B) { const e = t - b.t; if (e >= 0 && e < 16) f *= 1 - (b.fin ? .16 : b.d >= 7 ? .09 : .05) * exp(-e / (b.fin ? 6 : 3)); } if (R[i][1] !== 'volto' && R[i][1] !== 'occhi') f = min(f, 46); return { p: this.W(...p), l: this.W(...l), f };
+    let [p, l, f] = this.vista(R[i][1], t, t - R[i][0], R[i][2]); for (const b of this.B) { const e = t - b.t; if (e >= 0 && e < 16) f *= 1 - (b.fin ? .16 : b.d >= 7 ? .09 : .05) * exp(-e / (b.fin ? 6 : 3)); } if (R[i][1] !== 'volto' && R[i][1] !== 'occhi') f = min(f, 46); return { p: this.W(...p), l: this.W(...l), f, alza: { volto: 0, occhi: 0, nuca: 0, basso: 0, segue: .5 }[R[i][1]] ?? 1 };
   }
   /* --------- ogni fotogramma --------- */
   colpito(b, i) { const a = this.A(b.t), p = b.an ? this.W(b.px || 0, max(.12, a.y + b.ty), a.z + b.tz) : this.W(0, max(.3, this.D(b.t).y + (b.py ?? 1.2)), this.D(b.t).z - .1), forte = b.fin || b.d >= 9; this.fx.colpo(p, forte ? 'forte' : 'medio', this.colore, this.f); if (b.dice) this.fx.parola(b.dice, [p[0], p[1] + (b.fin ? .55 : .38), p[2]], b.fin ? '#ff5a3c' : b.dc || '#ffc629', b.fin ? 1.15 : .72, b.fin ? 46 : 28); this.scossa(b.fin ? .17 : b.d >= 7 ? .06 : .035); this.suona(b.suono || (forte ? 'forte' : 'medio')); if (b.fin && b.re === 'schianto' && this.D(b.t - 1).y < .4) this.impatto(b.t, this.D(b.t).z, .2); if (b.fin) { this.suona('ko'); this.velo.lampo = 1; for (let k = 0; k < 14; k++) this.fx.p(C.scheggia, p, [(random() - .5) * .26, random() * .16, (random() - .5) * .26], 26, .10, .02, k % 2 ? '#ffffff' : this.colore, { g: .003, vr: .3 }); this.fx.p(C.raggi, p, [0, 0, 0], 22, .4, 3.2, this.colore); } }
@@ -126,6 +127,6 @@ export class FuriaRegia {
     if (this.agg_) this.agg_(t);
   }
   dopo(t) { const p = this.loc(this.figA.mondo('testa', .13)), q = [p.x * this.s, p.y, p.z], v = this.teA, i = this.riprese.findIndex(r => r[0] === t); this.teA = v && i < 0 && t > 2 ? v.map((e, k) => e + (q[k] - e) * .35) : q; { const y = this.loc(this.figD.mondo('testa', .13)).y, w = this.teD; this.teD = w && i < 0 && t > 2 ? w + (y - w) * .25 : y; } if (this.dopo_) this.dopo_(t); }
-  fine() { this.figD.gruppo.visible = true; this.figD.mc.uniforms.lampo.value.w = 0; this.figD.mc.uniforms.aura.value.w = 0; for (const G of [this.G, this.velo.m]) { G.traverse(o => { if (o.geometry && o.geometry !== this.figA.geo && o.geometry !== this.figA.geoT) o.geometry.dispose(); if (o.material) o.material.dispose(); }); G.removeFromParent(); } }
+  fine() { this.figD.gruppo.visible = true; this.figD.mc.uniforms.lampo.value.w = 0; this.figD.mc.uniforms.aura.value.w = 0; for (const G of [this.G, this.velo.m]) { G.traverse(o => { if (o.geometry && o.geometry !== this.figA.geo && o.geometry !== this.figA.geoT) o.geometry.dispose(); if (o.material) o.material.dispose(); }); G.removeFromParent(); } for (const x of this.immagini || []) x.dispose(); }
 }
 function crepe(g) { g.clearRect(0, 0, 512, 512); g.translate(256, 256); g.lineCap = 'round'; g.lineJoin = 'round'; let s = 7; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; }; const ramo = (x, y, a, l, w) => { if (l < 14 || w < .8) return; g.beginPath(); g.moveTo(x, y); for (let k = 0; k < 4; k++) { a += (r() - .5) * .9; x += cos(a) * l / 4; y += sin(a) * l / 4; g.lineTo(x, y); if (r() < .34) { g.stroke(); ramo(x, y, a + (r() < .5 ? 1 : -1) * (.5 + r() * .5), l * .5, w * .6); g.lineWidth = w; g.beginPath(); g.moveTo(x, y); } } g.lineWidth = w; g.stroke(); }; g.fillStyle = 'rgba(26,16,24,.85)'; g.beginPath(); for (let k = 0; k < 18; k++) { const a = k * PI / 9, q = 40 + r() * 34; g[k ? 'lineTo' : 'moveTo'](cos(a) * q, sin(a) * q); } g.fill(); g.strokeStyle = 'rgba(26,16,24,.92)'; for (let k = 0; k < 11; k++) { const w = 7 + r() * 5; g.lineWidth = w; ramo(0, 0, k * PI * 2 / 11 + r() * .4, 150 + r() * 80, w); } }

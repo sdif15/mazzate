@@ -22,7 +22,13 @@ export class Regia {
   /** monta arena e lottatori; dati: [costruisci(), costruisci()] */
   monta(idArena, dati) {
     this.smonta(); riduci(this.opz.grafica === 0 ? .5 : 1); this.ar = arena(idArena); this.scena.add(this.ar.gruppo); dati.forEach((d, i) => { const f = this.fig[i] = new Figura(d, i === 1); f.colore = COLORE[f.id]; this.scena.add(f.gruppo); f.prepara(this.r); }); this.pubb = new Pubblico(this.scena); this.taglia = true; this.ang = 0; this.fx.pulisci(); this.visti.clear(); this.evq.length = 0;
-    this.coda = PERSONAGGI.map(p => p.id).filter(id => !dati.some(d => d.P.id === id)).sort(() => random() - .5).slice(0, [5, 9, 12][this.opz.grafica] ?? 9).map((id, i) => [id, this.ar.pub[i]]).filter(x => x[1]); this.scalda(); return this;
+    this.coda = PERSONAGGI.map(p => p.id).filter(id => !dati.some(d => d.P.id === id)).sort(() => random() - .5).slice(0, [5, 9, 12][this.opz.grafica] ?? 9).map((id, i) => [id, this.ar.pub[i]]).filter(x => x[1]); this.scalda(); this.provino(); return this;
+  }
+  /* prova generale, mentre c'è ancora la schermata di attesa: le due mosse speciali si costruiscono e si buttano via, e si preparano i visi e le parole che useranno.
+     Così quando arrivano davvero il telefono ha già fatto la parte lenta e non c'è nessuno scatto */
+  provino() {
+    this.fig.forEach((A, i) => { const s = i ? -1 : 1; try { const f = new FuriaRegia(A.id, { figA: A, figD: this.fig[1 - i], scena: this.scena, fx: this.fx, o: [0, 0], f: [s, 0], lato: s, colore: A.colore, suona() {}, scossa() {}, flash() {} }); f.fine();
+      for (const n of new Set([...f.gesti.map(g => g[5]), f.ultima[3]])) if (n && !A.visi[n]) this.r.initTexture(A.viso(n)); for (const b of f.B) if (b.dice) this.r.initTexture(this.fx.scrivi(b.dice, b.fin ? '#ff5a3c' : b.dc || '#ffc629', 1)); } catch (e) { this.guasto('provino ' + A.id, e); } });
   }
   /* Un programma grafico buttato via va ricompilato la volta dopo, e su un telefono è uno scatto proprio mentre arriva il colpo. Quelli già fatti restano;
      per ogni materiale diverso se ne tiene anche uno vuoto da parte, perché la libreria riconosce i programmi finché qualcuno usa lo stesso codice. */
@@ -42,7 +48,7 @@ export class Regia {
   }
   /* il pubblico arriva uno alla volta per non bloccare il telefono */
   unSpettatore() { const x = this.coda && this.coda.shift(); if (x) this.pubb.aggiungi(x[0], inPosa(PER[x[0]], [.042, .036, .030][this.opz.grafica] ?? .036, this.pubb.k, x[1])); return !!x; }
-  smonta() { if (this.fur) { this.fur.fine(); this.fur = null; } this.fig.forEach(f => f && f.smonta()); this.fig = [null, null]; if (this.pubb) this.pubb.smonta(); this.pubb = null; if (this.ar) { this.scena.remove(this.ar.gruppo); this.ar.smonta(); this.ar = null; } for (const k in this.prop) { this.prop[k].removeFromParent(); delete this.prop[k]; } this.coda = []; }
+  smonta() { if (this.fur) { this.fur.fine(); this.fur = null; } this.fx.pulisci(); this.fig.forEach(f => f && f.smonta()); this.fig = [null, null]; if (this.pubb) this.pubb.smonta(); this.pubb = null; if (this.ar) { this.scena.remove(this.ar.gruppo); this.ar.smonta(); this.ar = null; } for (const k in this.prop) { this.prop[k].removeFromParent(); delete this.prop[k]; } this.coda = []; }
 
   /* eventi della simulazione, ognuno una volta sola anche se l'online riavvolge */
   eventi(S, ev) { for (const e of ev) this.evq.push(e); }
@@ -123,7 +129,7 @@ export class Regia {
     const [p, q] = S.p, A = this.fig[0].pos, B = this.fig[1].pos, asp = this.cam.aspect; let P, L, f = 36, dur = false; const mid = [(A[0] + B[0]) / 2, 0, (A[2] + B[2]) / 2]; let dx = q.x - p.x, dz = q.z - p.z; const n = hypot(dx, dz) || 1; if (n > .25 && !['pr', 'sp'].includes(p.st) && !this.fur) { const a = atan2(dz, dx); let d = a - this.ang; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; this.ang += this.taglia ? d : d * (1 - .90 ** k); } const ux = cos(this.ang), uz = sin(this.ang), lato = d => [-uz * d, ux * d];
     const base = () => { const D = hypot(B[0] - A[0], B[2] - A[2]), alto = max(A[1], B[1], ...this.fig.map(g => (g.mondo('testa')[1] - 1.72) * .8)), fv = 36 * PI / 180, meta = D / 2 + (asp < 1 ? .55 : .95), fh = 2 * Math.atan(tan(fv / 2) * asp), dist = max(3.45 + max(0, D - 1.9) * .55, meta / tan(fh / 2)) + alto * .7, s = lato(dist), y = asp < 1 ? 1.0 : .98; return [[mid[0] + s[0], 1.22 + alto * .25 + dist * .03, mid[2] + s[1]], [mid[0], y + alto * .45, mid[2]], 36]; };
     const primo = (i, d, lat, y0, y1, fov) => { const f0 = this.fig[i], s = S.p[i], h = f0.J.C[1], sg = i ? -1 : 1, Lx = s.fz * -sg * -1, Lz = s.fx * -sg; const cx = -uz, cz = ux; return [[f0.pos[0] + s.fx * d + cx * lat, h + y0, f0.pos[2] + s.fz * d + cz * lat], [f0.pos[0], h + y1, f0.pos[2]], fov]; };
-    if (this.fur) { const c = this.fur.cam(S.p[p.st === 'su' ? 0 : 1].t); [P, L, f] = [c.p, c.l, c.f]; if (asp < 1.2) { const e = 1.2 / asp * .82; P = P.map((v, i) => L[i] + (v - L[i]) * max(1, e)); } dur = true; }
+    if (this.fur) { const c = this.fur.cam(S.p[p.st === 'su' ? 0 : 1].t); [P, L, f] = [c.p, c.l, c.f]; if (asp < 1.2) { const e = 1.2 / asp * .82; P = P.map((v, i) => L[i] + (v - L[i]) * max(1, e)); } else if (c.alza) { const k = c.alza * min(.085, 33 / this.h) * 2 * tan(f * PI / 360) * hypot(P[0] - L[0], P[1] - L[1], P[2] - L[2]); P = [P[0], P[1] + k, P[2]]; L = [L[0], L[1] + k, L[2]]; } /* a schermo largo le barre coprono la parte alta: la ripresa si alza di quel tanto, e le teste restano in vista */ dur = true; }
     else if (S.fase === 'intro') { const i = S.ft < 114 ? 0 : 1, u = li(cl((S.ft - i * 114) / 114)); const la = this.fig[i].entrata() === 'kata' ? .95 : 0; /* il kata si vede da più lontano */ [P, L, f] = primo(i, 1.5 - u * .35 + la, .95 + u * .5 + la * .9, -.10 + u * .06 - la * .25, -.14 + u * .06 - la * .42, 30); dur = true; if (asp < 1) f += 10; }
     else if (S.fase === 'fr' && S.esito < 3 && S.p[S.esito - 1].st === 'vi') { const u = li(cl(S.ft / 150)); [P, L, f] = primo(S.esito - 1, 1.9 - u * .5, 1.5 - u * .6, -.35 + u * .1, -.35 + u * .15, 34); dur = S.ft < 3; if (asp < 1) f += 10; }
     else if (S.fase === 'ko') { [P, L, f] = base(); const u = li(cl(S.ft / 50)); const s = lato(1), d0 = [P[0] - mid[0], P[2] - mid[2]], a = u * .5; const c = cos(a), z = sin(a); P = [mid[0] + (d0[0] * c - d0[1] * z) * (1 - u * .12), P[1] - u * .40, mid[2] + (d0[0] * z + d0[1] * c) * (1 - u * .12)]; L = [L[0], L[1] - u * .22, L[2]]; }

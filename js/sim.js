@@ -11,7 +11,7 @@ export const pronta = p => p.ca >= CARICA && p.hp > 0;
 const G = .0043, SCALA = [1, .75, .62, .52, .44, .38, .32, .28];
 const { sqrt, min, max, abs, floor } = Math;
 
-const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, um: 99, b2: 0, bd2: 0, b3: 0, bd3: 0, bq: 0, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, win: 0, sol: 0, ins: 0, pren: '', lat: 0, rk: '', rn: 0, rt: -999, no: 0 });
+const nuovo = (id, abito, x) => ({ id, abito, x, z: 0, y: 0, vy: 0, kx: 0, kz: 0, fx: x < 0 ? 1 : -1, fz: 0, st: 'in', t: 0, mv: '', hit: 0, hk: '', stun: 0, hp: VITA, ca: 0, gi: 99, gg: 99, gk: 0, cj: 0, cn: 0, cd: 0, scr: 0, cro: 0, wal: 0, gh: 0, inp: 0, pre: 0, b: 0, bd: 0, ba: 99, um: 99, b2: 0, bd2: 0, b3: 0, bd3: 0, bq: 0, tF: 99, tB: 99, uT: 0, dT: 0, uR: 0, dR: 0, ws: 99, lato: 0, inv: 0, seg: '', arm: 0, dan: 0, aiuto: 0, ch: 0, win: 0, sol: 0, ins: 0, pren: '', lat: 0, rk: '', rn: 0, rt: -999, no: 0 });
 
 /** Nuovo incontro. o: { p:[{id,abito,aiuto}], vinti: round da vincere, tempo: secondi, allena } */
 export function crea(o) {
@@ -41,11 +41,14 @@ function trova(p, tasto, dir) {
   for (const c of prova) if (L[c]) return L[c]; return '';
 }
 /* Chi ripete sempre lo stesso tasto diventa prevedibile: dal terzo colpo di fila parte in ritardo e fa meno male. [ritardo, danno] per volte di fila.
-   Il pugno rapido ne ha uno in più, perché serve a cominciare le combo. Basta cambiare colpo, o aspettare un secondo e mezzo, e tutto torna come prima. In allenamento non vale. */
-export const NOIA = [[0, 1], [0, 1], [2, .85], [4, .70], [6, .55]];
+   Il pugno rapido ne ha uno in più, perché serve a cominciare le combo. Il colpo stella invece è prevedibile già alla seconda volta (gli ultimi tre valori),
+   e una spallata ripetuta non resiste più ai colpi. Basta cambiare colpo, o aspettare un secondo e mezzo, e tutto torna come prima. In allenamento non vale. */
+export const NOIA = [[0, 1], [0, 1], [2, .85], [4, .70], [6, .55], [4, .80], [7, .65], [10, .50]];
 function avvia(p, id, S) {
-  p.b2 = p.b3 = p.bq = 0; p.sol = p.ins = 0; p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''; p.b = 0; p.ba = 99; p.gh = 0; const m = MOSSE[id], k = m.via && !m.furia ? m.via.slice(-1) : ''; p.arm = m.ar ? 1 : 0;
-  p.rn = !S.allena && k && k === p.rk && S.f - p.rt < 90 + m.s + m.a + m.r ? min(k === '1' ? 5 : 4, p.rn + 1) : 0; p.rk = k; p.rt = S.f; p.no = max(0, k === '1' ? p.rn - 1 : p.rn); p.t = -NOIA[p.no][0]; S.ev.push(['mossa', S.p.indexOf(p), id]); if (p.no > 1) S.ev.push(['noia', S.p.indexOf(p), p.no]);
+  p.b2 = p.b3 = p.bq = 0; p.sol = p.ins = 0; p.st = 'm'; p.t = 0; p.mv = id; p.hit = 0; p.seg = ''; p.b = 0; p.ba = 99; p.gh = 0; const m = MOSSE[id], k = m.via && !m.furia ? m.via.slice(-1) : '', me = S.p.indexOf(p), coda = k === 'S' && m.via.includes('>');
+  if (!coda) { // il seguito di una serie con la stella non è una ripetizione: tiene il danno di come è cominciata e non parte in ritardo
+     p.rn = !S.allena && k && k === p.rk && S.f - p.rt < 90 + m.s + m.a + m.r ? min(k === '1' ? 5 : 4, p.rn + 1) : 0; p.no = k === 'S' ? (p.rn ? min(7, p.rn + 4) : 0) : max(0, k === '1' ? p.rn - 1 : p.rn); }
+  p.rk = k; p.rt = S.f; p.arm = m.ar && p.no < 2 ? 1 : 0; p.t = coda ? 0 : -NOIA[p.no][0]; S.ev.push(['mossa', me, id]); if (p.no > 1 && !coda) S.ev.push(['noia', me, p.no]);
 }
 
 /* prova a usare il comando in memoria; true se parte qualcosa */
@@ -129,7 +132,7 @@ function passo(p, q, S) {
   if (p.kx || p.kz) { p.x += p.kx; p.z += p.kz; const a = p.st === 'v' ? .965 : .82; p.kx *= a; p.kz *= a; if (abs(p.kx) + abs(p.kz) < .0008) p.kx = p.kz = 0; }
 }
 const dist = (p, q) => { const a = q.x - p.x, b = q.z - p.z; return sqrt(a * a + b * b); };
-const fineCombo = p => { p.cj = 0; p.cn = 0; p.cd = 0; p.scr = 0; p.wal = 0; p.gh = 0; };
+const fineCombo = p => { p.cj = 0; p.cn = 0; p.cd = 0; p.scr = 0; p.cro = 0; p.wal = 0; p.gh = 0; };
 
 function guarda(p, q) {
   const segue = libero(p) || p.st === 'sl' || p.st === 'sw' || p.st === 'sa' || p.st === 'si' || p.st === 'co' || p.st === 'pa' || p.st === 'pb' || p.st === 'py' || p.st === 'in' || p.st === 'ri' || p.st === 'te' && p.t > 14 || p.st === 'vi' || p.st === 'li';
@@ -144,6 +147,7 @@ function puoParare(d, lv) {
   if (d.molle && !(d.inp & I.IN)) return ''; // il manichino fermo dell'allenamento
   const giu = !!(d.inp & I.GIU); if (d.st === 'py') return d.t <= PARRY[1] ? (lv === 'b' ? 'pb' : 'pa') : '';
   if (d.st === 'pa' || d.st === 'pb') { const g = giu; return lv === 'b' ? (g || d.aiuto ? 'pb' : '') : lv === 'm' ? (g ? '' : 'pa') : g ? 'pb' : 'pa'; }
+  if (d.st === 'ri') return d.hk === 'K' || !(d.inp & I.IN || d.aiuto) ? '' : lv === 'b' ? (giu || d.aiuto ? 'pb' : '') : lv === 'm' && giu ? '' : 'pa'; // chi si sta rialzando può già parare, tenendo indietro
   if (d.st === 'g') return lv === 'b' || lv === 's' ? 'pb' : '';
   if (d.st === 'f' || d.st === 'i') { if (d.st === 'f' && d.t < 6 && !(d.inp & I.IN)) return d.aiuto ? (lv === 'b' ? 'pb' : 'pa') : ''; return lv === 'b' ? (d.aiuto ? 'pb' : '') : 'pa'; }
   return '';
@@ -166,7 +170,7 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
   if (d.st === 'v') { if (d.y > 1.45 || m.lv === 'b' && d.y > .5 && !m.te) return; }
   else {
     if (d.st === 'g' && m.lv === 'a') return; if (dm && dm.gi && m.lv === 'a' && d.t > 4) return; if (dm && dm.sa && m.lv === 'b' && d.t > dm.s * .4 && d.t < dm.s + dm.a + 6) return; if (d.st === 'sal' && d.t > 6 && d.t < 30 && m.lv === 'b') return; if (d.st === 'sal' && m.lv === 'a' && d.y > .4) return; if (d.st === 'ri' && d.hk !== 'N' && d.t < 20) return;
-    if (dm && dm.cm && d.t >= dm.cm[0] && d.t <= dm.cm[1] && m.lv !== 'b' && !m.furia) { a.hit = 2; S.ev.push(['contro', id, ia]); S.hs = 14; a.st = 'cr'; a.t = 0; a.mv = ''; a.hk = 'M'; danno(a, d, dm.d, S); a.cn = 1; a.cd = dm.d; d.t = dm.cm[1] + 1; spingi(a, d, .15); return; }
+    if (dm && dm.cm && d.t >= dm.cm[0] && d.t <= dm.cm[1] && m.lv !== 'b' && !m.furia) { a.hit = 2; S.ev.push(['contro', id, ia]); S.hs = 14; a.st = 'cr'; a.cro = 1; a.t = 0; a.mv = ''; a.hk = 'M'; danno(a, d, dm.d, S); a.cn = 1; a.cd = dm.d; d.t = dm.cm[1] + 1; spingi(a, d, .15); return; }
     const g = m.lv === 'x' ? '' : puoParare(d, m.lv);
     // parata perfetta: la guardia si è alzata all'ultimo istante. Chi attacca resta scoperto e chi para si carica
     if (g && !m.px && (d.st === 'py' ? d.t <= PARRY[m.furia ? 1 : 0] : d.gk && (g === 'pb' ? min(d.gg, d.gi) : d.gi) <= (m.furia ? 12 : PERFETTA))) { a.hit = 2; a.st = 'h'; a.t = 0; a.mv = ''; a.seg = ''; a.arm = 0; a.hk = 'F'; a.stun = m.furia ? 54 : 36; a.b = 0; a.ba = 99; spingi(a, d, .20); a.cn = 0; d.st = g; d.t = 0; d.mv = ''; d.stun = 9; d.gk = 0; carica(d, m.furia ? 400 : 170); S.hs = m.furia ? 24 : 13; S.ev.push(['perfetta', id, ia, m.furia ? 1 : 0]); return; }
@@ -186,6 +190,7 @@ function colpo(a, d, S) { // a attacca d nel fotogramma corrente
   if (prima === 'mu') { d.cj++; if (kind === 'l' || kind === 'k' || kind === 'v' || d.cj > 3) { d.st = 'te'; d.t = 0; S.ev.push(['cade', id, 2]); } else { d.st = 'mu'; d.t = max(12, d.t - 10); d.hk = 'M'; } d.mv = ''; return; }
   d.mv = ''; d.t = 0;
   if (d.hp <= 0) { if (kind === 'n' || kind === 's') kind = m.lv === 'b' ? 'k' : 'v'; }
+  if (kind === 'c') { if (d.cro) kind = 'k'; d.cro = 1; } // si crolla in ginocchio una volta sola per combo: al secondo colpo si finisce a terra, e ci si può rialzare
   if (kind === 'l') { d.st = 'v'; d.hk = 'L'; d.vy = m.vl || .104; d.y = .02; d.cj = 0; d.kx = a.fx * .014; d.kz = a.fz * .014; S.ev.push(['lancio', id]); }
   else if (kind === 'v') { d.st = 'v'; d.hk = 'K'; d.vy = .058; d.y = .05; d.cj = 1; d.kx = a.fx * .080; d.kz = a.fz * .080; }
   else if (kind === 'k') { d.st = 'v'; d.hk = 'K'; d.vy = .040; d.y = .05; d.cj = 2; d.kx = a.fx * .022; d.kz = a.fz * .022; }

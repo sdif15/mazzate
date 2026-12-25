@@ -15,7 +15,7 @@ export class Cervello {
   /** restituisce i tasti (relativi: avanti/indietro) per questo fotogramma */
   pensa(S, io) { const b = this.scelta(S, io); return b & I.IN && !(this.perf > 0) ? b | I.NP : b; }
   scelta(S, io) {
-    const p = S.p[io], q = S.p[1 - io]; if (this.vf && !(q.st === 'm' && MOSSE[q.mv]?.furia)) this.vf = 0; const [rit, para, pun, combo, attacca, rompe] = this.L, dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz); if (S.fase !== 'lotta') { this.coda = []; return 0; }
+    const p = S.p[io], q = S.p[1 - io]; if (this.vf && !(q.st === 'm' && MOSSE[q.mv]?.furia)) this.vf = 0; const [rit, para0, pun0, combo, attacca, rompe] = this.L, ripete = q.rn > 0 ? q.rn : 0, para = ripete ? Math.min(.95, para0 + ripete * (.03 + .035 * this.liv)) : para0, pun = ripete ? Math.min(.95, pun0 + ripete * (.03 + .035 * this.liv)) : pun0, /* chi ripete la stessa mossa viene capito, e più il livello è alto prima succede */ dx = q.x - p.x, dz = q.z - p.z, d = Math.sqrt(dx * dx + dz * dz); if (S.fase !== 'lotta') { this.coda = []; return 0; }
     if (this.mac && this.mac.length) { const [id, t] = this.mac[0]; if (p.st === 'm' && p.mv === id) { const m = MOSSE[id]; if (p.t >= m.s - 2 && (p.hit || this.liv < 2 || r() < .2)) { this.mac.shift(); this.coda = [[2, (t.length > 1 ? I.GIU : 0) | TA[t.slice(-1)]], [2, 0]]; } } else if (p.st !== 'm' && !this.coda.length) this.mac = null; }
     if (this.coda.length) { const c = this.coda[0], b = c[1]; if (--c[0] <= 0) this.coda.shift(); return b; }
     if (p.st === 'sp') { if (p.t === 6) this.dec = r() < rompe ? 7 + Math.floor(r() * 9) : -1; if (p.t === this.dec) return I.P1; return 0; }

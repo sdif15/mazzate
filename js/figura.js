@@ -10,9 +10,9 @@ import { MOSSE, LOTTATORI, quota } from './mosse.js';
 const { sin, cos, min, max, abs, atan2, PI } = Math, clamp = (v, a, b) => v < a ? a : v > b ? b : v, liscio = t => t * t * (3 - 2 * t);
 
 /* arto che colpisce, per la scia e per la mira */
-export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', mulinello: 'manR', girato: 'manR', martello: 'manR', mazzata: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', rialzaCalcio: 'pieL' };
+export const ARTO = { jab: 'manL', diretto: 'manR', gancio: 'manL', gancioD: 'manR', montante: 'manR', montanteS: 'manL', gomito: 'avaR', palmi: 'manR', mulinello: 'manR', girato: 'manR', martello: 'manR', mazzata: 'manR', corpo: 'manR', pugnoBasso: 'manL', spallata: 'braL', testata: 'testa', ventaglio: 'manL', frontale: 'pieL', frontaleD: 'pieR', medio: 'pieR', alto: 'pieR', basso: 'pieR', stinco: 'pieL', spazzata: 'pieR', ginocchio: 'stiR', tallone: 'pieR', laterale: 'pieL', dietro: 'pieR', salto: 'pieR', ginocchioVolo: 'stiR', capovolta: 'pieR', schiaccia: 'manR', scivolata: 'pieL', afferra: 'manL', lancia: 'manR', cuoricino: 'manR', molla: 'manR', rialzaCalcio: 'pieL' };
 const GEMELLO = n => n.endsWith('L') ? n.slice(0, -1) + 'R' : n.endsWith('R') ? n.slice(0, -1) + 'L' : n;
-export const COLORE = { giorgia: '#c8d64a', olga: '#4f7fe0', luca: '#ff9a3a', roxy: '#e0405a', manu: '#ff4a2a', sdif: '#b57ae0', gianni: '#ffd23a', ciro: '#4ab0ff', matteo: '#ff8a3a', mariarita: '#5fd0e0', annarosa: '#ff7a9a', marika: '#4fe0c0', kekka: '#a8f03a', francy: '#ff6ab0', martina: '#ff5a7a', paolo: '#5fc06a', anna: '#ff3a3a', raffaele: '#ffb03a', silvio: '#4a7dff', mimmo: '#38c76a', becio: '#a9b4c8', fofo: '#ffc21f', pepe: '#b8485f', fell: '#a46bff', claudio: '#e8ecf4' };
+export const COLORE = { giorgia: '#c8d64a', olga: '#4f7fe0', luca: '#ff9a3a', roxy: '#e0405a', manu: '#ff4a2a', sdif: '#b57ae0', gianni: '#ffd23a', ciro: '#4ab0ff', matteo: '#ff8a3a', mariarita: '#5fd0e0', annarosa: '#ff7a9a', marika: '#4fe0c0', kekka: '#a8f03a', francy: '#ff6ab0', martina: '#ff5a7a', paolo: '#5fc06a', anna: '#ff3a3a', raffaele: '#ffb03a', silvio: '#4a7dff', mimmo: '#38c76a', becio: '#a9b4c8', fofo: '#ffc21f', pepe: '#b8485f', fell: '#a46bff', claudio: '#e8ecf4', robi: '#ffdf5a', francesco: '#ff7f2a' };
 
 /* stati in cui il corpo vola, è a terra o corre: lì i piedi seguono la posa */
 const SENZA_APPOGGIO = new Set(['v', 'te', 'ri', 'mu', 'cr', 'sal', 'co', 'su', 'ss', 'sp', 'in']);
@@ -27,7 +27,7 @@ export class Figura {
     const met = (g, m, o) => { const e = new T.Mesh(g, m); e.frustumCulled = false; e.renderOrder = o; this.gruppo.add(e); return e; };
     this.ombra = met(this.geoO, this.om, 1); if (!opz.leggera) { met(this.geo, this.ko, 2); met(this.geoT, this.ko, 2); } met(this.geo, mc, 3); met(this.geoT, mt, 3);
     this.pose = Float64Array.from(BASI[this.g]); this.meta = new Float64Array(NP); this.da = new Float64Array(NP); this.tmp = new Float64Array(NP); this.bl = 1; this.blN = 1; this.chiave = ''; this.ph = 0; this.rot = 0; this.pos = [0, 0, 0]; this.batt = 2; this.exp = ''; this.prono = false; this.tempo = Math.random() * 9;
-    this.lunghi = !['divisi', 'arruffati', 'ricciAlti', 'rasati', 'frangia', 'ciuffo', 'pompadour', 'tendina', 'ricci', 'laterale'].includes(P.stile); this.cap = null; this.scossa = 0;
+    this.lunghi = !['divisi', 'arruffati', 'ricciAlti', 'rasati', 'frangia', 'ciuffo', 'pompadour', 'tendina', 'ricci', 'laterale', 'spettinati'].includes(P.stile); this.cap = null; this.scossa = 0;
   }
   viso(n) { if (this.visi[n]) return this.visi[n]; const t = new T.CanvasTexture(dipingiViso(this.P, n)); t.premultiplyAlpha = true; t.anisotropy = 4; this.tx.push(t); return this.visi[n] = t; }
   /** disegna prima dello scontro le espressioni che serviranno: così nessuna fa scattare il gioco */
@@ -74,14 +74,14 @@ export class Figura {
     if (S.fase === 'fr' && p.st === 'f' && S.esito === 3) { an('m', 'delusione', min(1, S.ft / 60), 14); viso = 'calmo'; }
     let fin = o; if (this.spec) fin = specchia(o, this.tmp); if (['f', 'a', 'i', 'pa', 'co'].includes(p.st)) fin[13] += this.spec ? 14 : -14; // la testa si apre un po' verso chi guarda
     if (giuPer) { const y1 = fin[1] * (1 - giuPer) - .93 * giuPer + (1 - giuPer) * -.1, dy = y1 - fin[1]; fin[1] = y1; fin[28] += dy; fin[31] += dy; } // tutto il corpo scende insieme, gambe comprese
-    this.primaV = p.st; this.mostra(k, fin, n);
+    this.primaV = p.st; this.sch.colpo = p.st === 'm' && k[0] === 'c'; this.mostra(k, fin, n);
     // battito di ciglia
     this.batt -= passi / 60; if (this.batt < 0) { if (viso === 'deciso' || viso === 'calmo') viso = 'battito'; if (this.batt < -.10) this.batt = 1.4 + Math.random() * 3; } this.espressione(viso);
     const tr = p.st === 'v' || p.st === 'mu' ? [p.fx, p.fz] : [p.fx, p.fz], ang = atan2(tr[0], tr[1]); let d = ang - this.rot; while (d > PI) d -= 2 * PI; while (d < -PI) d += 2 * PI; const salto = this.appena !== true; this.rot += salto || (p.st === 'f' && abs(d) > 2.6) ? d : d * min(1, .35 * passi); this.appena = true; if (p.st === 'f' && abs(d) > 2.6) this.bl = 1, this.pose.set(fin);
     this.stato = p.st; this.pos = [p.x, y, p.z]; if (S.hs > 0 && (p.st === 'h' || p.st === 'v' || p.st === 'cr' || p.st === 'ss' || p.st === 'mu')) { const a = (S.hs % 2 ? 1 : -1) * min(.035, .006 + S.hs * .003); this.pos[0] += p.fx * a; this.pos[2] += p.fz * a; }
     this.applica(passi);
   }
-  entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'sigaretta', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: this.J.tiene ? 'tiro' : 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla', silvio: 'braccia', mimmo: 'braccia', becio: 'punta', fofo: 'kata', pepe: 'esulta', fell: 'inchino', claudio: 'fianchi' }[this.id] || 'braccia'; }
+  entrata() { return { giorgia: 'ops', olga: 'fianchi', luca: 'saluta', roxy: 'sigaretta', manu: 'furia', sdif: 'punta', gianni: 'parla', ciro: 'esulta', matteo: 'braccia', mariarita: 'balla', annarosa: this.J.tiene ? 'tiro' : 'bacio', marika: 'fianchi', kekka: 'punta', francy: 'fianchi', martina: 'saluta', paolo: 'parla', anna: 'inchino', raffaele: 'balla', silvio: 'braccia', mimmo: 'braccia', becio: 'punta', fofo: 'kata', pepe: 'esulta', fell: 'inchino', claudio: 'fianchi', robi: 'passi', francesco: 'saluta' }[this.id] || 'braccia'; }
   /* corregge l'altezza del colpo sulla statura dell'avversario */
   mira(o, m, t, avv) {
     const w = t < m.s ? max(0, (t - m.s + 6) / 6) : t < m.s + m.a ? 1 : max(0, 1 - (t - m.s - m.a) / 8); if (w <= 0) return; const a = ARTO[m.an], s = this.J; if (!a || avv.pos[1] > .6) return; const yT = avv.pos[1] + avv.sch.o[O.testa][1] + .05, yP = avv.pos[1] + avv.sch.o[O.petto][1] + .1;

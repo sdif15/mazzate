@@ -1,6 +1,6 @@
 # Mazzate! Il torneo di Succivo
 
-Picchiaduro 3D da browser con i venticinque del gruppo. Gira su telefono, tablet e computer, senza installare niente.
+Picchiaduro 3D da browser con i ventisette del gruppo. Gira su telefono, tablet e computer, senza installare niente.
 
 ## Metterlo sul telefono
 
@@ -30,7 +30,7 @@ I due tasti insieme non chiedono precisione: il secondo può arrivare fino a un 
 
 Il tutorial si presenta da solo alla prima apertura: dieci lezioni brevi, con il tasto giusto che si illumina. Resta in Allenamento.
 
-Ripetere sempre lo stesso tasto non conviene: dal terzo colpo di fila (dal quarto per il pugno rapido) si diventa "prevedibili", cioè il colpo parte in ritardo e fa meno male, finché non si cambia tasto o si aspetta un secondo e mezzo. I colpi alti passano sopra chi si abbassa. La regola sta in `NOIA`, in `js/sim.js`.
+Ripetere sempre lo stesso tasto non conviene: dal terzo colpo di fila (dal quarto per il pugno rapido, dal secondo per il colpo stella) si diventa "prevedibili", cioè il colpo parte in ritardo e fa meno male, finché non si cambia tasto o si aspetta un secondo e mezzo. I colpi alti passano sopra chi si abbassa. La regola sta in `NOIA`, in `js/sim.js`. In ginocchio si crolla una volta sola per combo, e chi si rialza può già parare: nessuno può restare bloccato.
 
 La mossa speciale passa attraverso la guardia. Si evita in due modi: con il parry a tempo, oppure con la distanza (due colpetti indietro).
 
@@ -38,9 +38,9 @@ La barra sotto la vita carica la Furia: sale colpendo, incassando e parando, pi�
 
 ## Storia, monete e negozio
 
-La storia ha due parti, con tre stelle per capitolo. "La coppa scomparsa" (dodici capitoli) sblocca la statua d'oro; "Il tabellone sbagliato" (cinque) è dedicata agli ultimi arrivati e regala la maglia "Sei e sette".
+La storia ha tre parti, con tre stelle per capitolo. "La coppa scomparsa" (dodici capitoli) sblocca la statua d'oro; "Il tabellone sbagliato" (cinque) regala la maglia "Sei e sette"; "Il futuro in bacheca" (sei) è di Robi e Francesco e regala il vestito "Ologramma". Quando arriva qualcuno di nuovo, la storia si allunga in fondo.
 
-Le monete si guadagnano giocando: di più vincendo, alzando la difficoltà e parando bene, e ogni stella nuova della storia ne vale 40. Nel negozio si comprano vestiti e accessori che poi possono usare tutti i venticinque; si vedono anche nelle sfide online. Non cambiano la forza di nessuno. Monete, acquisti e stelle restano sul dispositivo.
+Le monete si guadagnano giocando: di più vincendo, alzando la difficoltà e parando bene, e ogni stella nuova della storia ne vale 40. Nel negozio si comprano vestiti e accessori che poi possono usare tutti i ventisette; si vedono anche nelle sfide online. Non cambiano la forza di nessuno. Monete, acquisti e stelle restano sul dispositivo.
 
 ## Portare i progressi su un altro dispositivo
 

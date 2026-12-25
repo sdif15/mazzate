@@ -123,12 +123,12 @@ export class Scheletro {
       if (J.tro && this.scansa !== false) { // se gomito, avambraccio o mano entrano nel corpo si spostano quanto basta per uscirne
         const Q = (this.cor ||= {})[k] ||= [0, 0, 0, 0], lun = .056 * s, aperta = p[i === 15 ? 45 : 46] > .5, [ra, rg, rp, rm] = J.rb, tar0 = tar; let fg = 0, fatto = 0;
         const piega = (T, g) => { let w = meno(T, S); const n1 = hypot(...w); if (n1 > brac * .998) { w = piu([0, 0, 0], w, brac * .998 / n1); T = piu(S, w); } const d2 = un(w), n2 = orto(app(T2, naturale(NATURA.gomito, app(T2t, d2), q)), d2); [el, d, e] = this.due(S, T, J.up, J.fo, ruotaAttorno(n2, d2, fi + g)); return T; };
-        for (let giri = 0; giri < 7; giri++) {
+        for (let giri = 0; giri < 16; giri++) { // sette giri bastano quasi sempre; nei colpi si insiste, se il braccio è ancora dentro
           const f = un(meno(this.fine, el)); let pm = 0, pg = 0; const M = [0, 0, 0], N = [0, 0, 0];
           const prova = (w, r, u) => { const t = this.urto(w, r - MOLLE, q, u, k === 'R'); if (t <= .002) return; const v = this.via; if (t * u > pm) { pm = t * u; for (let j = 0; j < 3; j++) M[j] = v[j] * pm; } if (t * (1 - u) > pg) { pg = t * (1 - u); for (let j = 0; j < 3; j++) N[j] = v[j] * pg; } };
           for (const t of [.60, .82]) { const w = piu(S, meno(el, S), t), q0 = this.urto(w, ra * .8 - MOLLE * 2.5, q, 0, false); if (q0 > .001 && q0 * t > pg) { pg = q0 * t; for (let j = 0; j < 3; j++) N[j] = this.via[j] * pg; } }
           prova(el, rg, 0); for (const t of [.25, .5, .75, 1]) prova(piu(el, f, J.fo * t), rg + (rp - rg) * t, t); prova(piu(el, f, J.fo + lun * (rm > .06 ? 1.1 : .8)), rm, 1); if (aperta) prova(piu(el, f, J.fo + lun * 2.1), .026 * s, 1);
-          if (!pm && !pg) break; fatto = 1; const ax = un(meno(this.fine, S)), g = meno(el, S), l = sc(g, ax), pe = [g[0] - ax[0] * l, g[1] - ax[1] * l, g[2] - ax[2] * l], rag = hypot(...pe);
+          if (!pm && !pg || giri > 6 && (max(pm, pg) < .012 || !this.colpo)) break; fatto = 1; const ax = un(meno(this.fine, S)), g = meno(el, S), l = sc(g, ax), pe = [g[0] - ax[0] * l, g[1] - ax[1] * l, g[2] - ax[2] * l], rag = hypot(...pe);
           if (pg) { const tg = cr(ax, un(pe)), a = sc(N, tg); if (rag > .02) fg = morso(fg + morso(a / max(.06, rag), -.5, .5), -1.35, 1.35); tar = piu(tar, piu(N, tg, -a), .8); } if (pm) tar = piu(tar, M); tar = piega(tar, fg);
         }
         // la correzione arriva morbida, così un braccio non scatta da un fotogramma all'altro

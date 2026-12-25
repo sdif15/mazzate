@@ -18,9 +18,10 @@ export const VESTITI = [
   { id: 'eroe', n: 'Supereroe', p: 500, top: { k: 'eroe', c: '#2f6fe0', m: 1.9, largo: -.1, c2: '#ffd23a' }, sotto: { k: 'pantaloni', c: '#2f6fe0' }, scarpe: '#d8343f', cintura: '#d8343f', guanti: '#d8343f' },
   { id: 'oro', n: 'Tutto d’oro', p: 1500, top: { k: 'raso', c: '#e8b53a', m: 1.9, largo: .4 }, sotto: { k: 'pantaloni', c: '#d9a22c', largo: .3 }, scarpe: '#f0c64a', cintura: '#fff1c0', polsi: '#f0c64a' },
   { id: 'sei7', n: 'Sei e sette', p: 670, top: { k: 'basket', c: '#24212b', m: 0, largo: .5, c2: '#ffd23a', num: '67', grande: 1 }, sotto: { k: 'short', c: '#24212b', largo: .8 }, scarpe: '#ffd23a', polsi: '#ffd23a' },
+  { id: 'ologramma', n: 'Ologramma', p: 900, tinte: { pelle: '#5fe8c8', guance: '#c8fff0', capelli: '#1d8f96', sopr_c: '#0f5a64', labbra: '#d8fff2', occhi: '#eafff8', orecchiniC: '#d8fff2', unghie: '#d8fff2' }, top: { k: 'liscio', c: '#14495c', m: 1.9, largo: -.02, circuito: '#6dffd6' }, sotto: { k: 'pantaloni', c: '#14495c', largo: .1, banda: '#6dffd6' }, scarpe: '#6dffd6', cintura: '#6dffd6', polsi: '#6dffd6' },
 ];
 /* la statua: tutto d'oro, pelle e capelli compresi. Si sblocca finendo la storia */
-export const STATUA = { id: 'statua', n: 'Statua d’oro', statua: 1, top: { k: 'raso', c: '#e0a92e', m: 1.9, largo: .2 }, sotto: { k: 'pantaloni', c: '#d29a22', largo: .1 }, scarpe: '#e8b53a', cintura: '#fff1c0' }, V_STATUA = 15; // il numero della statua resta questo: i vestiti arrivati dopo cominciano dal 16
+export const STATUA = { id: 'statua', n: 'Statua d’oro', statua: 1, tinte: { pelle: '#e9b63c', guance: '#fff0b8', capelli: '#b9801c', sopr_c: '#8a5a10', labbra: '#c98a1e', occhi: '#fff0b8', orecchiniC: '#fff1c0', unghie: '#fff1c0' }, top: { k: 'raso', c: '#e0a92e', m: 1.9, largo: .2 }, sotto: { k: 'pantaloni', c: '#d29a22', largo: .1 }, scarpe: '#e8b53a', cintura: '#fff1c0' }, V_STATUA = 15; // il numero della statua resta questo: i vestiti arrivati dopo cominciano dal 16
 export const numVestito = i => i + 2 + (i + 2 >= V_STATUA ? 1 : 0), V_MAX = VESTITI.length + 2;
 export const vestito = (P, v) => v === V_STATUA ? STATUA : v > 1 ? VESTITI[v - 2 - (v > V_STATUA ? 1 : 0)] || P.abiti[0] : P.abiti[v] || P.abiti[0];
 export const POSTI = [['testa', 'Testa'], ['viso', 'Viso'], ['collo', 'Collo'], ['schiena', 'Schiena'], ['mani', 'Mani']];
